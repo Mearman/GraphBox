@@ -16,8 +16,8 @@ export type CitationPathType =
   | "direct-citation-chain" // W1 → W2 → W3 (cites)
   | "co-citation-bridge" // W1 ← W2 → W3 (co-cited)
   | "bibliographic-coupling" // W1 → W2 ← W3 (common reference)
-  | "author-mediated" // W1 → A → W2 (same author)
-  | "venue-mediated"; // W1 → S → W2 (same venue)
+  | "author-mediated" // W1 → A ← W2 (shared author; both edges run work to author)
+  | "venue-mediated"; // W1 → S ← W2 (shared venue; both edges run work to venue)
 
 /**
  * Configuration for citation path planting.
@@ -294,7 +294,7 @@ const plantBibliographicCoupling = <N extends Node, E extends Edge>(
 };
 
 /**
- * Plant author-mediated paths (W1 → A → W2).
+ * Plant author-mediated paths (W1 → A ← W2: both authorship edges run from the work to the author).
  * @param graph
  * @param allNodes
  * @param workNodes
@@ -330,7 +330,7 @@ const plantAuthorMediatedPaths = <N extends Node, E extends Edge>(
 		const w2 = workNodes[index + 1];
 		const author = authorNodes[index % authorNodes.length];
 
-		// W1 → A (authored) → W2 (authored)
+		// W1 → A ← W2: each work gets an authorship edge to the shared author
 		const edge1Result = addAuthorshipEdge(graph, w1.id, author.id, rng);
 		const edge2Result = addAuthorshipEdge(graph, w2.id, author.id, rng);
 
@@ -372,7 +372,7 @@ const plantAuthorMediatedPaths = <N extends Node, E extends Edge>(
 };
 
 /**
- * Plant venue-mediated paths (W1 → S → W2).
+ * Plant venue-mediated paths (W1 → S ← W2: both publication edges run from the work to the venue).
  * @param graph
  * @param allNodes
  * @param workNodes
@@ -408,7 +408,7 @@ const plantVenueMediatedPaths = <N extends Node, E extends Edge>(
 		const w2 = workNodes[index + 1];
 		const venue = venueNodes[index % venueNodes.length];
 
-		// W1 → S (published in) → W2 (published in)
+		// W1 → S ← W2: each work gets a publication edge to the shared venue
 		const edge1Result = addPublicationEdge(graph, w1.id, venue.id, rng);
 		const edge2Result = addPublicationEdge(graph, w2.id, venue.id, rng);
 
