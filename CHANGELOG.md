@@ -1,3 +1,17 @@
+## [1.4.7](https://github.com/Mearman/GraphBox/compare/v1.4.6...v1.4.7) (2026-12-21)
+
+### Bug Fixes
+
+* **ci:** keep only the latest attempt's blob report per shard ([ab291a2](https://github.com/Mearman/GraphBox/commit/ab291a21798c32f1efa9c1f68670d2ac0b5f1460))
+* **generation:** add no density edges to undirected forests ([168f5f9](https://github.com/Mearman/GraphBox/commit/168f5f91b4aec3f185874e37e8adbc9c76c4343d)), closes [#47](https://github.com/Mearman/GraphBox/issues/47)
+* **generation:** grow eulerian graphs past the bare cycle ([bfb95b6](https://github.com/Mearman/GraphBox/commit/bfb95b6a83e788b06918dce258be9c2e3a6e7610)), closes [#46](https://github.com/Mearman/GraphBox/issues/46)
+* **test:** run each experiment test file once ([e57f4cc](https://github.com/Mearman/GraphBox/commit/e57f4cc35c47cc6cf28f7e01657f72a02733b5c3))
+* **test:** trust the intermediate the benchmark host omits ([5a4ac9b](https://github.com/Mearman/GraphBox/commit/5a4ac9b8fbcf73160a0c86551e9fa67040992f64))
+
+### Documentation
+
+* **planting:** state the shared-author and shared-venue shape as a converging pair ([9056667](https://github.com/Mearman/GraphBox/commit/9056667d8614cce10a9b78a5b7c22099e9430172))
+
 ## [1.4.6](https://github.com/Mearman/GraphBox/compare/v1.4.5...v1.4.6) (2026-11-02)
 
 ### Bug Fixes
