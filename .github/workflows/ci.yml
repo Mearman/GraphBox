@@ -109,6 +109,8 @@ jobs:
           name: blob-report-shard-${{ matrix.shard }}
           path: blob-reports/
           retention-days: 7
+          # A re-run attempt uploads under the same name and the earlier attempts' artifacts stay on the run, so without overwrite the coverage job's download merges every attempt's blob and a shard that failed and then passed on re-run still fails the merge.
+          overwrite: true
 
   coverage:
     name: Coverage (merged)
