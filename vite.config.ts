@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import dts from "vite-plugin-dts";
 import tsconfigPaths from "vite-tsconfig-paths";
 import pkg from "./package.json";
@@ -114,6 +114,8 @@ export default defineConfig({
 				test: {
 					name: "unit",
 					include: ["src/**/*.unit.test.ts", "src/**/*.integration.test.ts"],
+					// `*.exp.integration.test.ts` also matches the include above, so without this exclude every experiment test file ran twice, once per project, which doubled the cost of the slowest shard.
+					exclude: [...configDefaults.exclude, "src/**/*.exp.*.test.ts"],
 					testTimeout: 30_000,
 				},
 			},
