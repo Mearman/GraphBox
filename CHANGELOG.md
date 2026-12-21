@@ -1,3 +1,13 @@
+## [1.4.8](https://github.com/Mearman/GraphBox/compare/v1.4.7...v1.4.8) (2026-12-21)
+
+### Bug Fixes
+
+* **test:** load the karate and lesmis archives from the repository ([f5b7bd2](https://github.com/Mearman/GraphBox/commit/f5b7bd259cb0527021831d1ad6450c673030349f))
+
+### CI/CD
+
+* save each test shard's dataset cache every green run ([615a3e7](https://github.com/Mearman/GraphBox/commit/615a3e724ee560beedd8600ea3fe56179e8a9438))
+
 ## [1.4.7](https://github.com/Mearman/GraphBox/compare/v1.4.6...v1.4.7) (2026-12-21)
 
 ### Bug Fixes
