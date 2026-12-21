@@ -183,76 +183,25 @@ export const generateEulerianEdges = (nodes: TestNode[], edges: TestEdge[], spec
 		}
 	}
 
-	// Step 3: Add more edges while maintaining the degree parity constraint
-	// For Eulerian: keep all degrees even
-	// For semi-Eulerian: keep exactly 2 vertices with odd degree
-	const existingEdges = new Set(
-		edges.map((e) =>
-			spec.directionality.kind === "directed"
-				? `${e.source}→${e.target}`
-				: [e.source, e.target].sort().join("-")
-		)
-	);
+	// Step 3: Add edge-disjoint triangles. A triangle adds 2 to the degree of each of its three vertices (undirected) or 1 to the in-degree and 1 to the out-degree of each (directed), so the parity or balance the cycle established is preserved by construction. Single edges cannot do that: one edge between two even-degree vertices makes both odd.
+	const isDirected = spec.directionality.kind === "directed";
+	const edgeKey = (source: string, target: string): string => isDirected ? `${source}>${target}` : [source, target].sort().join("-");
+	const existingEdges = new Set(edges.map((edge) => edgeKey(edge.source, edge.target)));
 
-	// Calculate current degrees
-	const degrees = new Map<string, number>();
-	for (const node of nodes) {
-		degrees.set(node.id, 0);
-	}
-	for (const edge of edges) {
-		degrees.set(edge.source, (degrees.get(edge.source) || 0) + 1);
-		if (spec.directionality.kind === "undirected") {
-			degrees.set(edge.target, (degrees.get(edge.target) || 0) + 1);
-		}
-	}
-
-	// Add random edges while maintaining parity constraints
+	// A triangle needs 3 vertices with no edge between any pair already present, which keeps the result simple whatever the multiplicity.
 	const maxAttempts = n * 2;
-	let attempts = 0;
-	while (attempts < maxAttempts) {
-		attempts++;
+	for (let attempt = 0; attempt < maxAttempts && n >= 3; attempt++) {
+		const a = rng.choice(nodes).id;
+		const b = rng.choice(nodes).id;
+		const c = rng.choice(nodes).id;
+		if (a === b || b === c || a === c) continue;
 
-		// Pick two random nodes
-		const node1 = rng.choice(nodes).id;
-		const node2 = rng.choice(nodes).id;
+		const triangle: readonly (readonly [string, string])[] = [[a, b], [b, c], [c, a]];
+		if (triangle.some(([source, target]) => existingEdges.has(edgeKey(source, target)))) continue;
 
-		if (node1 === node2) continue; // Skip self-loops
-
-		const edgeKey = spec.directionality.kind === "directed"
-			? `${node1}→${node2}`
-			: [node1, node2].sort().join("-");
-
-		if (spec.edgeMultiplicity.kind === "simple" && existingEdges.has(edgeKey)) {
-			continue; // Skip existing edges
-		}
-
-		// Check if adding this edge maintains parity constraints
-		const degree1 = degrees.get(node1) || 0;
-		const degree2 = degrees.get(node2) || 0;
-
-		if (spec.directionality.kind === "undirected") {
-			// For undirected, adding edge affects both vertices
-			const oddCountBefore = [...degrees.values()].filter(d => d % 2 === 1).length;
-			const oddCountAfter = oddCountBefore +
-        (degree1 % 2 === 0 ? 1 : -1) +  // node1 flips parity
-        (degree2 % 2 === 0 ? 1 : -1);   // node2 flips parity
-
-			// Check if adding this edge maintains parity constraints
-			const validParity = isSemiEulerian
-				? oddCountAfter === 2  // Semi-Eulerian: exactly 2 odd-degree vertices
-				: oddCountAfter === 0; // Eulerian: all even-degree vertices
-
-			if (validParity) {
-				addEdge(edges, node1, node2, spec, rng);
-				degrees.set(node1, degree1 + 1);
-				degrees.set(node2, degree2 + 1);
-				existingEdges.add(edgeKey);
-			}
-		} else {
-			// For directed, out-degree and in-degree are separate
-			// Eulerian for directed requires in-degree = out-degree for all vertices
-			// This is more complex, so we'll skip adding extra edges for directed graphs
-			break;
+		for (const [source, target] of triangle) {
+			addEdge(edges, source, target, spec, rng);
+			existingEdges.add(edgeKey(source, target));
 		}
 	}
 };

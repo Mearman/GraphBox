@@ -136,6 +136,79 @@ describe("connectivity generators", () => {
 			expect(oddCount).toBe(2);
 		});
 
+		describe("adds edges beyond the Hamiltonian cycle", () => {
+			const nodeCount = 12;
+
+			// Returns each vertex's out-degree minus in-degree, which is also half the odd-degree signal in the undirected case.
+			const degreeBalance = (nodes: TestNode[], edges: TestEdge[]): Map<string, number> => {
+				const balance = new Map<string, number>(nodes.map((node) => [node.id, 0]));
+				for (const edge of edges) {
+					balance.set(edge.source, (balance.get(edge.source) ?? 0) + 1);
+					balance.set(edge.target, (balance.get(edge.target) ?? 0) - 1);
+				}
+				return balance;
+			};
+
+			const undirectedDegrees = (nodes: TestNode[], edges: TestEdge[]): number[] => {
+				const degrees = new Map<string, number>(nodes.map((node) => [node.id, 0]));
+				for (const edge of edges) {
+					degrees.set(edge.source, (degrees.get(edge.source) ?? 0) + 1);
+					degrees.set(edge.target, (degrees.get(edge.target) ?? 0) + 1);
+				}
+				return [...degrees.values()];
+			};
+
+			const hasDuplicateEdges = (edges: TestEdge[], directed: boolean): boolean => {
+				const keys = edges.map((edge) => directed ? `${edge.source}>${edge.target}` : [edge.source, edge.target].sort().join("-"));
+				return new Set(keys).size !== keys.length;
+			};
+
+			for (const seed of [1, 42, 99]) {
+				it(`gives an undirected Eulerian graph more than the bare cycle (seed ${seed})`, () => {
+					const nodes = createNodes(nodeCount);
+					const edges: TestEdge[] = [];
+					generateEulerianEdges(nodes, edges, createSpec({ eulerian: { kind: "eulerian" } }), new SeededRandom(seed));
+
+					expect(edges.length).toBeGreaterThan(nodeCount);
+					expect(undirectedDegrees(nodes, edges).every((degree) => degree % 2 === 0)).toBe(true);
+					expect(hasDuplicateEdges(edges, false)).toBe(false);
+				});
+
+				it(`gives an undirected semi-Eulerian graph more than the cycle minus one edge (seed ${seed})`, () => {
+					const nodes = createNodes(nodeCount);
+					const edges: TestEdge[] = [];
+					generateEulerianEdges(nodes, edges, createSpec({ eulerian: { kind: "semi_eulerian" } }), new SeededRandom(seed));
+
+					expect(edges.length).toBeGreaterThan(nodeCount - 1);
+					expect(undirectedDegrees(nodes, edges).filter((degree) => degree % 2 === 1)).toHaveLength(2);
+					expect(hasDuplicateEdges(edges, false)).toBe(false);
+				});
+
+				it(`gives a directed Eulerian graph more than the bare cycle (seed ${seed})`, () => {
+					const nodes = createNodes(nodeCount);
+					const edges: TestEdge[] = [];
+					generateEulerianEdges(nodes, edges, createSpec({ directionality: { kind: "directed" }, eulerian: { kind: "eulerian" } }), new SeededRandom(seed));
+
+					expect(edges.length).toBeGreaterThan(nodeCount);
+					expect([...degreeBalance(nodes, edges).values()].every((balance) => balance === 0)).toBe(true);
+					expect(hasDuplicateEdges(edges, true)).toBe(false);
+				});
+
+				it(`gives a directed semi-Eulerian graph more than the cycle minus one arc (seed ${seed})`, () => {
+					const nodes = createNodes(nodeCount);
+					const edges: TestEdge[] = [];
+					generateEulerianEdges(nodes, edges, createSpec({ directionality: { kind: "directed" }, eulerian: { kind: "semi_eulerian" } }), new SeededRandom(seed));
+
+					expect(edges.length).toBeGreaterThan(nodeCount - 1);
+					const balances = [...degreeBalance(nodes, edges).values()].sort((a, b) => a - b);
+					expect(balances.filter((balance) => balance === 0)).toHaveLength(nodeCount - 2);
+					expect(balances[0]).toBe(-1);
+					expect(balances.at(-1)).toBe(1);
+					expect(hasDuplicateEdges(edges, true)).toBe(false);
+				});
+			}
+		});
+
 		it("should handle small graphs", () => {
 			const nodes = createNodes(2);
 			const edges: TestEdge[] = [];
