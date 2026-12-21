@@ -6,6 +6,11 @@ import pkg from "./package.json";
 const isCliBuild = process.env.BUILD_TARGET === "cli";
 const isCI = process.env.CI === "true";
 
+// linqs-data.soe.ucsc.edu (the Cora and CiteSeer host) has sent the wrong intermediate since its certificate was reissued on 2026-11-13: the chain carries InCommon RSA Server CA 2, but the leaf is issued by SSL.com TLS Issuing RSA CA R1. Node does not fetch missing intermediates (unlike curl and browsers), so every fetch fails with UNABLE_TO_VERIFY_LEAF_SIGNATURE. The correct intermediate, which chains to a root Node already trusts, is committed and added to the trust store here, before vitest starts its workers, because Node reads NODE_EXTRA_CA_CERTS only at process start. Remove this once the host serves the right chain.
+if (process.env.VITEST && process.env.NODE_EXTRA_CA_CERTS === undefined) {
+	process.env.NODE_EXTRA_CA_CERTS = new URL("src/experiments/evaluation/fixtures/certificates/ssl-com-tls-issuing-rsa-ca-r1.pem", import.meta.url).pathname;
+}
+
 export default defineConfig({
 	define: {
 		__VERSION__: JSON.stringify(pkg.version),
