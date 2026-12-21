@@ -2,7 +2,7 @@
  * Unit tests for benchmark dataset fixtures
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clearCache, getCacheStats } from "../loaders/decompress";
 import {
@@ -113,6 +113,26 @@ describe("Benchmark Loading", () => {
 		expect(benchmark.meta).toBe(LESMIS);
 		expect(benchmark.nodeCount).toBeGreaterThan(0);
 		expect(benchmark.edgeCount).toBeGreaterThan(0);
+	});
+
+	describe("vendored archives", () => {
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		// The origin host (websites.umich.edu) answers the CI runners with 403, so these two must load with no network and an empty download cache.
+		for (const [meta, nodes, edges] of [[KARATE, 34, 78], [LESMIS, 77, 254]] as const) {
+			it(`loads ${meta.name} from the vendored archive without fetching`, async () => {
+				const fetchSpy = vi.fn(() => Promise.reject(new Error("network access is not allowed in this test")));
+				vi.stubGlobal("fetch", fetchSpy);
+
+				const benchmark = await loadBenchmark(meta);
+
+				expect(fetchSpy).not.toHaveBeenCalled();
+				expect(benchmark.nodeCount).toBe(nodes);
+				expect(benchmark.edgeCount).toBe(edges);
+			});
+		}
 	});
 
 	// Note: DBLP loading test skipped as it's 300K+ nodes and slow to load
@@ -356,17 +376,11 @@ describe("URL-based Loading (Integration)", () => {
 		// Karate/Les Mis from UMich are GML format, Cora/CiteSeer from LINQS are .tgz with specific structure
 		// Facebook from SNAP is plain text edge list format and works with our loader
 
-		it("should load Karate Club from remote URL with caching", async () => {
-			// Karate dataset from UMich is in GML format
-			// Note: Cache is NOT cleared here to allow persistent caching across test runs
+		it("should load Karate Club by ID from its GML archive", async () => {
+			// Karate dataset from UMich is in GML format. It loads from the vendored archive, which bypasses the download cache, so caching is asserted on Facebook below.
 			const benchmark1 = await loadBenchmarkByIdFromUrl("karate");
 			expect(benchmark1.nodeCount).toBe(34);
 			expect(benchmark1.edgeCount).toBe(78);
-
-			// Check cache stats
-			const stats = await getCacheStats();
-			expect(stats).not.toBeNull();
-			expect(stats!.count).toBeGreaterThan(0);
 		});
 
 		it("should load Les Misérables from remote URL", async () => {

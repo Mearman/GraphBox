@@ -82,6 +82,12 @@ export interface BenchmarkDatasetMeta {
 	remoteUrl?: string;
 
 	/**
+	 * A file: URL of a copy of the archive kept in this repository, tried instead of `remoteUrl`.
+	 * Used where the origin host cannot be relied on from CI (see `archives/README.md`).
+	 */
+	vendoredUrl?: string;
+
+	/**
 	 * Representative node pairs for testing.
 	 * These are actual node IDs from the graph that can be used in path ranking tests.
 	 * Tests should use these rather than assuming generic IDs like "0", "1", etc.
@@ -207,6 +213,7 @@ export const KARATE: BenchmarkDatasetMeta = {
 	delimiter: /\s+/,
 	source: "Zachary, An Information Flow Model for Conflict and Fission in Small Groups, 1977",
 	remoteUrl: "https://websites.umich.edu/~mejn/netdata/karate.zip",
+	vendoredUrl: new URL("archives/karate.zip", import.meta.url).href,
 };
 
 /**
@@ -227,6 +234,7 @@ export const LESMIS: BenchmarkDatasetMeta = {
 	delimiter: /\s+/,
 	source: "Knuth, The Stanford GraphBase: A Platform for Combinatorial Computing, 1993",
 	remoteUrl: "https://websites.umich.edu/~mejn/netdata/lesmis.zip",
+	vendoredUrl: new URL("archives/lesmis.zip", import.meta.url).href,
 	testPairs: [
 		{ source: "Valjean", target: "Javert", description: "Main protagonist and antagonist" },
 		{ source: "Myriel", target: "Cosette", description: "Bishop and adopted daughter" },
@@ -377,8 +385,9 @@ export const resolveBenchmarkPath = (meta: BenchmarkDatasetMeta, benchmarksRoot?
  */
 export const loadBenchmark = async (meta: BenchmarkDatasetMeta, benchmarksRoot?: string): Promise<LoadedBenchmark> => {
 	// Use remote URL with caching if available
-	if (meta.remoteUrl) {
-		return loadBenchmarkFromUrl(meta.remoteUrl, meta);
+	const archiveUrl = meta.vendoredUrl ?? meta.remoteUrl;
+	if (archiveUrl !== undefined) {
+		return loadBenchmarkFromUrl(archiveUrl, meta);
 	}
 
 	// Fall back to local file
@@ -500,7 +509,7 @@ export const loadBenchmarkFromUrl = async (url: string, meta: BenchmarkDatasetMe
 /**
  * Load a benchmark dataset by ID from a URL.
  *
- * If the dataset has a remoteUrl configured, uses that. Otherwise, you must provide a URL.
+ * If the dataset has a vendoredUrl or remoteUrl configured, uses that (the vendored copy first). Otherwise, you must provide a URL.
  * Works in both browser and Node.js environments.
  *
  * @param id - Dataset identifier (e.g., 'cora', 'karate')
@@ -523,7 +532,7 @@ export const loadBenchmarkByIdFromUrl = async (id: string, url?: string): Promis
 		throw new Error(`Unknown benchmark dataset: '${id}'. Available: ${available}`);
 	}
 
-	const targetUrl = url ?? meta.remoteUrl;
+	const targetUrl = url ?? meta.vendoredUrl ?? meta.remoteUrl;
 	if (!targetUrl) {
 		throw new Error(
 			`No URL provided for dataset '${id}'. Either provide a URL or configure remoteUrl in the dataset metadata.`

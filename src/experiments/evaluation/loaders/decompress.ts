@@ -182,7 +182,7 @@ const fetchWithRetry = async (url: string): Promise<Response> => {
 /**
  * Fetch with Node.js caching support.
  *
- * In Node.js, caches responses to os.tmpdir()/graphbox-cache/. In browsers, fetches directly without caching.
+ * In Node.js, caches responses to os.tmpdir()/graphbox-cache/ and reads file: URLs straight from disk. In browsers, fetches directly without caching.
  * @param url
  */
 const cachedFetch = async (url: string): Promise<Uint8Array> => {
@@ -190,6 +190,13 @@ const cachedFetch = async (url: string): Promise<Uint8Array> => {
 	if (!isNode()) {
 		const response = await fetchWithRetry(url);
 		return new Uint8Array(await response.arrayBuffer());
+	}
+
+	// A file: URL names a vendored fixture: read it directly, with no cache entry to go stale or miss
+	if (url.startsWith("file:")) {
+		const [{ readFile }, { fileURLToPath }] = await Promise.all([import("node:fs/promises"), import("node:url")]);
+		const buffer = await readFile(fileURLToPath(url));
+		return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 	}
 
 	// Node.js: try cache first
