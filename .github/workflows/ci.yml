@@ -86,12 +86,13 @@ jobs:
           cache: pnpm
 
       - name: Cache dataset downloads
+        # A cache key is immutable once saved, so a fixed key froze whichever shard saved first: it held that shard's datasets only, and the other shards re-fetched theirs from third-party hosts on every run (umich.edu answered the runners with 403 Forbidden on one run, the SSL.com intermediate was missing on another). A run-unique key per shard saves each shard's own downloads every green run, and restore-keys picks up the latest.
         uses: actions/cache@v4
         with:
           path: /tmp/graphbox-cache
-          key: dataset-cache-${{ hashFiles('src/experiments/evaluation/fixtures/**/*.ts') }}
+          key: dataset-cache-shard-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            dataset-cache-
+            dataset-cache-shard-${{ matrix.shard }}-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
