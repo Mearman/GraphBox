@@ -117,6 +117,15 @@ export const calculateMaxPossibleEdges = (
 };
 
 /**
+ * Whether the spec describes an undirected acyclic graph (a tree or a forest).
+ * The base structure of such a graph is already a spanning forest, so density filling must add no edge: one inside a component closes a cycle, and the filler only ever picks both ends from one component.
+ * @param spec - The graph specification.
+ * @returns True when the graph is undirected and acyclic, whatever its connectivity.
+ */
+export const isUndirectedAcyclic = (spec: GraphSpec): boolean =>
+	spec.directionality.kind === "undirected" && spec.cycles.kind === "acyclic";
+
+/**
  * Get the target edge count based on density specification and completeness.
  * @param nodes
  * @param edges
@@ -134,13 +143,9 @@ export const getTargetEdgeCount = (
 		return maxPossibleEdges;
 	}
 
-	// Handle trees (already have exactly n-1 edges)
-	const isUndirectedTree = spec.directionality.kind === "undirected" &&
-    spec.cycles.kind === "acyclic" &&
-    spec.connectivity.kind === "connected";
-
-	if (isUndirectedTree) {
-		return edges.length; // Don't add more edges to trees
+	// Undirected acyclic graphs (trees and forests) already carry their spanning edges, and any further edge inside a component closes a cycle
+	if (isUndirectedAcyclic(spec)) {
+		return edges.length;
 	}
 
 	// Map density to percentage of max edges
