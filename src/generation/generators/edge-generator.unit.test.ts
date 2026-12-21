@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { GraphGenerationConfig } from "../generator";
+import { generateGraph, type GraphGenerationConfig } from "../generator";
 import type { GraphSpec } from "../spec";
 import {
 	addDensityEdges,
@@ -306,6 +306,58 @@ describe("edge-generator", () => {
 				[e.source, e.target].sort().join("-")
 			));
 			expect(edgeSet.size).toBe(edges.length);
+		});
+	});
+
+	describe("undirected forests stay acyclic under density filling", () => {
+		// Counts the edges that join two vertices already in one component, which is exactly the number of edges beyond a spanning forest.
+		const countCycleClosingEdges = (nodes: TestNode[], edges: TestEdge[]): number => {
+			const parent = new Map(nodes.map((node) => [node.id, node.id]));
+			const find = (id: string): string => {
+				const up = parent.get(id);
+				if (up === undefined || up === id) return id;
+				const root = find(up);
+				parent.set(id, root);
+				return root;
+			};
+			let closing = 0;
+			for (const edge of edges) {
+				const sourceRoot = find(edge.source);
+				const targetRoot = find(edge.target);
+				if (sourceRoot === targetRoot) closing++;
+				else parent.set(sourceRoot, targetRoot);
+			}
+			return closing;
+		};
+
+		const densities = ["sparse", "moderate", "dense", "unconstrained"] as const;
+		const sizes = [10, 18, 30, 45, 80] as const;
+
+		for (const density of densities) {
+			for (const nodeCount of sizes) {
+				it(`adds no cycle-closing edge to a ${density} forest of ${nodeCount} vertices`, () => {
+					const spec = createSpec({
+						cycles: { kind: "acyclic" },
+						connectivity: { kind: "unconstrained" },
+						density: { kind: density },
+					});
+					const graph = generateGraph(spec, createConfig({ nodeCount, seed: 42 }));
+
+					expect(countCycleClosingEdges(graph.nodes, graph.edges)).toBe(0);
+				});
+			}
+		}
+
+		it("adds no cycle-closing edge to a bipartite forest", () => {
+			const spec = createSpec({
+				cycles: { kind: "acyclic" },
+				connectivity: { kind: "unconstrained" },
+				partiteness: { kind: "bipartite" },
+				density: { kind: "dense" },
+			});
+			const graph = generateGraph(spec, createConfig({ nodeCount: 30, seed: 42 }));
+
+			expect(countCycleClosingEdges(graph.nodes, graph.edges)).toBe(0);
 		});
 	});
 

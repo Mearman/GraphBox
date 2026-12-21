@@ -30,6 +30,7 @@ import {
 	getMaxAttempts,
 	getTargetEdgeCount,
 	hasExactStructure,
+	isUndirectedAcyclic,
 	needsSelfLoop,
 } from "./density-helpers";
 import {
@@ -622,12 +623,8 @@ const addDensityEdges = (nodes: TestNode[], edges: TestEdge[], spec: GraphSpec, 
 	const maxPossibleEdges = calculateMaxPossibleEdges(nodes, edges, spec);
 	const targetEdgeCount = getTargetEdgeCount(nodes, edges, spec, maxPossibleEdges);
 
-	// Handle trees (already have exactly n-1 edges)
-	const isUndirectedTree = spec.directionality.kind === "undirected" &&
-    spec.cycles.kind === "acyclic" &&
-    spec.connectivity.kind === "connected";
-
-	if (isUndirectedTree) {
+	// Trees and forests: the base structure is already the spanning forest, so only the multigraph parallel edge is added
+	if (isUndirectedAcyclic(spec)) {
 		// Add parallel edges for multigraphs
 		if (spec.edgeMultiplicity.kind === "multi" && edges.length > 0) {
 			const edgeToDouble = rng.choice(edges);
