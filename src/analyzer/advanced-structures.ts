@@ -9,6 +9,7 @@
 
 import {
 	asSimpleGraph,
+	classify,
 	completeBipartiteParts,
 	isClawFreeGraph,
 	isCographGraph,
@@ -18,7 +19,6 @@ import {
 	isSplitGraph,
 	isThresholdGraph,
 	isVertexTransitiveGraph,
-	type SimpleGraph,
 	stronglyRegularParameters
 } from "./recognition";
 import type {
@@ -28,22 +28,6 @@ import {
 	countSelfLoopsBinary,
 	degreesUndirectedBinary
 } from "./types";
-
-type Undecided = { kind: "unconstrained" };
-
-/**
- * Classify a simple undirected graph; anything else, or an undecided answer, is unconstrained.
- * @param g - Graph to classify
- * @param decide - Recognition, `undefined` when undecided
- * @param yes - Kind reported for members
- * @param no - Kind reported for non-members
- */
-const classify = <Y extends string, N extends string>(g: AnalyzerGraph, decide: (graph: SimpleGraph) => boolean | undefined, yes: Y, no: N): { kind: Y } | { kind: N } | Undecided => {
-	const graph = asSimpleGraph(g);
-	const member = graph && decide(graph);
-	if (member === undefined) return { kind: "unconstrained" };
-	return member ? { kind: yes } : { kind: no };
-};
 
 /**
  * Perfect graph property. Unconstrained for graphs above the exact search limit that are in no known perfect class.

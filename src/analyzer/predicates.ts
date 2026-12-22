@@ -65,7 +65,7 @@ export type AnalyzerGraphPredicate = (g: AnalyzerGraph) => boolean;
 /**
  * Create a predicate that checks if an axis equals a specific value.
  *
- * Only the axes that also back a named graph-class predicate in this module are verified against their class definitions; `scaleFree`, `smallWorld` and `communityStructure` are heuristics. The analysers behind other axes may be heuristic too, so a true result on those is not proof of the property. The same applies to {@link axisKindIs} and {@link hasGraphSpec}.
+ * Graph-class axes are checked against their class definitions, or answer only when they can show the answer and are otherwise `unconstrained`. `scaleFree`, `smallWorld`, `communityStructure`, and the pathwidth and cliquewidth analysers (which are not axes here) are heuristics. The same applies to {@link axisKindIs} and {@link hasGraphSpec}.
  * Example: axisEquals("directionality", { kind: "undirected" })
  * @param key
  * @param expected

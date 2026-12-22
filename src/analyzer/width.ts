@@ -81,10 +81,7 @@ const isCograph = (g: AnalyzerGraph): boolean => {
  * Compute Pathwidth property from graph structure.
  * Pathwidth is a graph width measure: the minimum width over all path decompositions.
  *
- * Uses heuristics:
- * - Trees have pathwidth 1
- * - Outerplanar graphs have pathwidth at most 2
- * - For general graphs: Use greedy elimination heuristic
+ * A heuristic with no stated bound, not a proof: "pathwidth_bounded" means the graph is a tree or has fewer than two edges per vertex. Trees can have any pathwidth that grows with their size.
  *
  * @param g - Analyzer graph
  * @param _policy - Computation policy (unused)
@@ -106,7 +103,7 @@ export const computePathwidth = (
 	if (n === 1) return { kind: "pathwidth_bounded" };
 	if (n === 2) return { kind: "pathwidth_bounded" };
 
-	// Trees have pathwidth 1
+	// Trees are accepted by this heuristic
 	if (isTree(g)) {
 		return { kind: "pathwidth_bounded" };
 	}

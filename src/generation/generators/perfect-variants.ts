@@ -118,12 +118,12 @@ export const generatePtolemaicEdges = (
 
 /**
  * Generate QuasiLine edges.
- * Quasi-line graphs are either line graphs or complete bipartite.
- * We use a 60/40 mix favoring line graphs.
+ * Quasi-line graphs are those whose neighbourhoods are each covered by two cliques.
+ * We use a 60/40 mix of paths or cycles and squared paths.
  *
  * Construction:
  * - 60% chance: Generate a line graph (graph of a base graph's edges)
- * - 40% chance: Generate complete bipartite K_{m,n}
+ * - 40% chance: Generate the square of a path
  *
  * @param nodes - Graph nodes
  * @param edges - Edge list to populate
@@ -171,12 +171,9 @@ export const generateQuasiLineEdges = (
 			});
 		}
 	} else {
-		// Generate complete bipartite K_{m,n}
-		const m = Math.floor(nodeCount / 2);
-
-		// Partition nodes
-		for (let index = 0; index < m; index++) {
-			for (let index_ = m; index_ < nodeCount; index_++) {
+		// Join each vertex to the next two on a path: the neighbours on each side form a clique
+		for (let index = 0; index < nodeCount - 1; index++) {
+			for (let index_ = index + 1; index_ < Math.min(index + 3, nodeCount); index_++) {
 				edges.push({
 					source: nodes[index].id,
 					target: nodes[index_].id,
