@@ -10,6 +10,8 @@ import type { PropertyValidationResult } from "./types";
  * Validate hereditary class property.
  * Hereditary classes are closed under taking induced subgraphs.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateHereditaryClass = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -75,18 +77,6 @@ export const validateIndependenceNumber = (graph: TestGraph): PropertyValidation
 
 	const { value: targetAlpha } = spec.independenceNumber;
 
-	// Check for independence number metadata
-	const hasMetadata = nodes.some(n => n.data?.targetIndependenceNumber !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "independenceNumber",
-			expected: `α=${targetAlpha}`,
-			actual: `α=${targetAlpha}`,
-			valid: true,
-		};
-	}
-
 	// Compute actual independence number using branch and bound
 	const adjacency = buildAdjacencyList(nodes, graph.edges, spec.directionality.kind === "directed");
 	const actualAlpha = computeIndependenceNumber(nodes, adjacency);
@@ -120,18 +110,6 @@ export const validateVertexCover = (graph: TestGraph): PropertyValidationResult 
 	}
 
 	const { value: targetTau } = spec.vertexCover;
-
-	// Check for vertex cover metadata
-	const hasMetadata = nodes.some(n => n.data?.targetVertexCover !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "vertexCover",
-			expected: `τ=${targetTau}`,
-			actual: `τ=${targetTau}`,
-			valid: true,
-		};
-	}
 
 	// Compute actual vertex cover using complement of independence number (τ = n - α)
 	const adjacency = buildAdjacencyList(nodes, graph.edges, spec.directionality.kind === "directed");
@@ -168,18 +146,6 @@ export const validateDominationNumber = (graph: TestGraph): PropertyValidationRe
 	}
 
 	const { value: targetGamma } = spec.dominationNumber;
-
-	// Check for domination number metadata
-	const hasMetadata = nodes.some(n => n.data?.targetDominationNumber !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "dominationNumber",
-			expected: `γ=${targetGamma}`,
-			actual: `γ=${targetGamma}`,
-			valid: true,
-		};
-	}
 
 	// Compute actual domination number
 	const adjacency = buildAdjacencyList(nodes, graph.edges, spec.directionality.kind === "directed");

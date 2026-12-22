@@ -1,4 +1,6 @@
+import { computeHamiltonian, computeTraceable } from "../analyzer/path-props.js";
 import type { TestGraph,TestNode  } from "../generation/generators/types"
+import { validateByAnalysis } from "./analysis-result.js";
 import { buildAdjacencyList } from "./helper-functions";
 import type { PropertyValidationResult } from "./types";
 
@@ -51,7 +53,7 @@ export const validateHamiltonian = (graph: TestGraph): PropertyValidationResult 
 		}
 		const cycle = nodeData.hamiltonianCycle as string[];
 
-		if (cycle?.length !== n) {
+		if (cycle?.length !== n || new Set(cycle).size !== n) {
 			return {
 				property: "hamiltonian",
 				expected: "hamiltonian",
@@ -90,24 +92,7 @@ export const validateHamiltonian = (graph: TestGraph): PropertyValidationResult 
 		};
 	}
 
-	// Fallback: check if graph has minimum edges for Hamiltonian (m ≥ n)
-	if (edges.length < n) {
-		return {
-			property: "hamiltonian",
-			expected: "hamiltonian",
-			actual: "insufficient_edges",
-			valid: false,
-			message: `Hamiltonian graphs require m ≥ n, got m=${edges.length}, n=${n}`,
-		};
-	}
-
-	return {
-		property: "hamiltonian",
-		expected: "hamiltonian",
-		actual: "hamiltonian",
-		valid: true,
-		message: "Hamiltonian validation skipped (no cycle metadata, edge count sufficient)",
-	};
+	return validateByAnalysis("hamiltonian", graph, "hamiltonian", computeHamiltonian);
 };
 
 /**
@@ -155,7 +140,7 @@ export const validateTraceable = (graph: TestGraph): PropertyValidationResult =>
 		}
 		const path = nodeData.traceablePath as string[];
 
-		if (path?.length !== n) {
+		if (path?.length !== n || new Set(path).size !== n) {
 			return {
 				property: "traceable",
 				expected: "traceable",
@@ -194,24 +179,7 @@ export const validateTraceable = (graph: TestGraph): PropertyValidationResult =>
 		};
 	}
 
-	// Fallback: check if graph has minimum edges for traceable (m ≥ n-1)
-	if (edges.length < n - 1) {
-		return {
-			property: "traceable",
-			expected: "traceable",
-			actual: "insufficient_edges",
-			valid: false,
-			message: `Traceable graphs require m ≥ n-1, got m=${edges.length}, n=${n}`,
-		};
-	}
-
-	return {
-		property: "traceable",
-		expected: "traceable",
-		actual: "traceable",
-		valid: true,
-		message: "Traceable validation skipped (no path metadata, edge count sufficient)",
-	};
+	return validateByAnalysis("traceable", graph, "traceable", computeTraceable);
 };
 
 /**
@@ -238,18 +206,6 @@ export const validateDiameter = (graph: TestGraph): PropertyValidationResult => 
 			property: "diameter",
 			expected: `diameter=${targetDiameter}`,
 			actual: "trivial",
-			valid: true,
-		};
-	}
-
-	// Check for diameter metadata
-	const hasMetadata = nodes.some(n => n.data?.targetDiameter !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "diameter",
-			expected: `diameter=${targetDiameter}`,
-			actual: `diameter=${targetDiameter}`,
 			valid: true,
 		};
 	}
@@ -293,18 +249,6 @@ export const validateRadius = (graph: TestGraph): PropertyValidationResult => {
 			property: "radius",
 			expected: `radius=${targetRadius}`,
 			actual: "trivial",
-			valid: true,
-		};
-	}
-
-	// Check for radius metadata
-	const hasMetadata = nodes.some(n => n.data?.targetRadius !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "radius",
-			expected: `radius=${targetRadius}`,
-			actual: `radius=${targetRadius}`,
 			valid: true,
 		};
 	}
@@ -354,18 +298,6 @@ export const validateGirth = (graph: TestGraph): PropertyValidationResult => {
 		};
 	}
 
-	// Check for girth metadata
-	const hasMetadata = nodes.some(n => n.data?.targetGirth !== undefined);
-
-	if (hasMetadata) {
-		return {
-			property: "girth",
-			expected: `girth=${targetGirth}`,
-			actual: `girth=${targetGirth}`,
-			valid: true,
-		};
-	}
-
 	// Compute actual girth
 	const adjacency = buildAdjacencyList(nodes, graph.edges, spec.directionality.kind === "directed");
 	const actualGirth = computeGirth(nodes, adjacency);
@@ -395,6 +327,8 @@ export const validateGirth = (graph: TestGraph): PropertyValidationResult => {
  * Validate circumference property.
  * Circumference is the length of the longest cycle.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateCircumference = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

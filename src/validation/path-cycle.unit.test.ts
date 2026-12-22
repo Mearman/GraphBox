@@ -125,7 +125,7 @@ describe("validateHamiltonian", () => {
 		expect(result.actual).toBe("missing_cycle_edge");
 	});
 
-	it("returns invalid when insufficient edges for hamiltonian (fallback)", () => {
+	it("returns invalid when insufficient edges for hamiltonian (search)", () => {
 		const nodes = createNodes(4);
 		const edges = [createEdge("n0", "n1"), createEdge("n1", "n2")]; // Only 2 edges, need at least 4
 		const spec = createSpec({ hamiltonian: { kind: "hamiltonian" } });
@@ -134,10 +134,10 @@ describe("validateHamiltonian", () => {
 		const result = validateHamiltonian(graph);
 
 		expect(result.valid).toBe(false);
-		expect(result.actual).toBe("insufficient_edges");
+		expect(result.actual).toMatch(/^non_/);
 	});
 
-	it("returns valid with sufficient edges when no metadata (fallback)", () => {
+	it("finds a cycle when there is no metadata", () => {
 		const nodes = createNodes(4);
 		const edges = [
 			createEdge("n0", "n1"),
@@ -151,7 +151,7 @@ describe("validateHamiltonian", () => {
 		const result = validateHamiltonian(graph);
 
 		expect(result.valid).toBe(true);
-		expect(result.message).toContain("skipped");
+		expect(result.actual).toBe("hamiltonian");
 	});
 });
 
@@ -226,7 +226,7 @@ describe("validateTraceable", () => {
 		expect(result.actual).toBe("missing_path_edge");
 	});
 
-	it("returns invalid when insufficient edges for traceable (fallback)", () => {
+	it("returns invalid when insufficient edges for traceable (search)", () => {
 		const nodes = createNodes(4);
 		const edges = [createEdge("n0", "n1")]; // Only 1 edge, need at least 3
 		const spec = createSpec({ traceable: { kind: "traceable" } });
@@ -235,7 +235,7 @@ describe("validateTraceable", () => {
 		const result = validateTraceable(graph);
 
 		expect(result.valid).toBe(false);
-		expect(result.actual).toBe("insufficient_edges");
+		expect(result.actual).toMatch(/^non_/);
 	});
 });
 
