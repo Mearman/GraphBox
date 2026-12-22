@@ -1,3 +1,10 @@
+## [1.5.4](https://github.com/Mearman/GraphBox/compare/v1.5.3...v1.5.4) (2026-12-22)
+
+### Bug Fixes
+
+* **analyzer:** make the remaining axes and their validators honest ([4ac61fe](https://github.com/Mearman/GraphBox/commit/4ac61fef7f148a282ad819346a8997d68f4c59b3)), closes [#55](https://github.com/Mearman/GraphBox/issues/55)
+* **validation:** run analysers instead of trusting generator metadata ([cb4b025](https://github.com/Mearman/GraphBox/commit/cb4b0254846cc51c759caed5f7f55e48209cdb71)), closes [#55](https://github.com/Mearman/GraphBox/issues/55)
+
 ## [1.5.3](https://github.com/Mearman/GraphBox/compare/v1.5.2...v1.5.3) (2026-12-22)
 
 ### Bug Fixes
