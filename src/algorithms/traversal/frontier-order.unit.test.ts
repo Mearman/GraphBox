@@ -24,6 +24,8 @@ import { SaliencePrioritisedExpansion } from "./salience-prioritised-expansion";
 /** Undirected graph that records the order in which nodes are expanded. */
 class RecordingExpander implements GraphExpander<string> {
 	readonly expanded: string[] = [];
+	/** Sources of the edges added, in order. Unlike `getNeighbors`, which some priorities also call, only an expansion adds an edge. */
+	readonly edgeSources: string[] = [];
 	private readonly adjacency = new Map<string, Set<string>>();
 
 	constructor(links: ReadonlyArray<readonly [string, string]>) {
@@ -56,7 +58,9 @@ class RecordingExpander implements GraphExpander<string> {
 		return Promise.resolve(nodeId);
 	}
 
-	addEdge(): void {}
+	addEdge(source: string): void {
+		if (this.edgeSources.at(-1) !== source) this.edgeSources.push(source);
+	}
 }
 
 /** A seed "a0" at the end of a chain of low-degree nodes, and a hub seed "h" with many leaves. */
@@ -101,7 +105,7 @@ describe("frontier order", () => {
 	it.each(METHODS)("%s takes the seed frontiers in turn by default", async (_name, create) => {
 		const expander = hubAndChain();
 		await create(expander, ["a0", "h"], false).run();
-		expect(expander.expanded.slice(0, 2)).toEqual(["a0", "h"]);
+		expect(expander.edgeSources.slice(0, 2)).toEqual(["a0", "h"]);
 	});
 
 	it("can still use one shared queue, under which the hub seed waits for the whole chain", async () => {
