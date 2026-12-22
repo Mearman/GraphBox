@@ -1,3 +1,15 @@
+## [1.5.2](https://github.com/Mearman/GraphBox/compare/v1.5.1...v1.5.2) (2026-12-22)
+
+### Bug Fixes
+
+* **analyzer:** judge density and unit disk embeddings on simple graphs only ([62820b7](https://github.com/Mearman/GraphBox/commit/62820b7894dc41965e8203a15fb8386fec9b39dd)), closes [#54](https://github.com/Mearman/GraphBox/issues/54)
+* **analyzer:** make graph-class predicates match their definitions ([dd3246f](https://github.com/Mearman/GraphBox/commit/dd3246f06a7e46fe3bc4ff7ba3acb35fe117de94)), closes [#54](https://github.com/Mearman/GraphBox/issues/54)
+* **generation:** generate planar and comparability graphs that have the property ([c341da9](https://github.com/Mearman/GraphBox/commit/c341da9f4394b5507a7a2b6111af18cb79daee72)), closes [#54](https://github.com/Mearman/GraphBox/issues/54)
+
+### Tests
+
+* **analyzer:** check class predicates against brute-force definitions ([71015eb](https://github.com/Mearman/GraphBox/commit/71015eb4d24a93b467ff40079946cba377fa701c))
+
 ## [1.5.1](https://github.com/Mearman/GraphBox/compare/v1.5.0...v1.5.1) (2026-12-22)
 
 ### Bug Fixes
