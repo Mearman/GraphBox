@@ -1,5 +1,6 @@
 import { GraphExpander } from "../../interfaces/graph-expander.js";
 import type { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion.js";
+import { type FrontierOrderOptions, frontierSelector } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue.js";
 
 /**
@@ -99,6 +100,7 @@ interface OverlapEvent {
  * @see DegreePrioritisedExpansion - Base implementation using degree alone
  */
 export class HeterogeneityAwareExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -126,11 +128,13 @@ export class HeterogeneityAwareExpansion<T> {
 	 *
 	 * @param expander - Graph expander providing neighbour access
 	 * @param seeds - Array of seed node IDs (N ≥ 1)
+	 * @param options
 	 * @throws Error if no seeds provided
 	 */
 	constructor(
 		private readonly expander: GraphExpander<T>,
-		private readonly seeds: readonly string[]
+		private readonly seeds: readonly string[],
+		options: FrontierOrderOptions = {}
 	) {
 		if (seeds.length === 0) {
 			throw new Error("At least one seed node is required");
@@ -156,6 +160,8 @@ export class HeterogeneityAwareExpansion<T> {
 			// Seeds are discovered at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		this.selectFrontier = frontierSelector(this.frontiers, options.frontierOrder);
 
 		this.stats = {
 			nodesExpanded: 0,
@@ -331,7 +337,7 @@ export class HeterogeneityAwareExpansion<T> {
 			this.stats.iterations++;
 
 			// Select frontier with lowest HABE-priority node at front
-			const activeIndex = this.selectLowestPriorityFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break; // Safety check (should not happen)
 
 			const activeState = this.frontiers[activeIndex];
@@ -439,30 +445,6 @@ export class HeterogeneityAwareExpansion<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the lowest HABE-priority node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectLowestPriorityFrontier(): number {
-		let minPriority = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				// Peek at the front node's priority (min-heap)
-				const peekPriority = state.frontier.peekPriority();
-				if (peekPriority < minPriority) {
-					minPriority = peekPriority;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
 	}
 
 	/**

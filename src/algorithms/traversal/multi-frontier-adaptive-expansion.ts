@@ -1,5 +1,6 @@
 import { GraphExpander } from "../../interfaces/graph-expander.js";
 import type { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion.js";
+import { type FrontierOrder, frontierSelector } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue.js";
 
 /**
@@ -24,6 +25,8 @@ interface FrontierState {
  * Configuration for MFASF algorithm.
  */
 export interface MFASFConfig {
+	/** How the next frontier is chosen (default `"in-turn"`). */
+	frontierOrder?: FrontierOrder;
 	/**
 	 * Minimum number of paths to discover before considering phase 3 termination.
 	 * @default 3
@@ -99,6 +102,7 @@ export interface MFASFConfig {
  * @template T - Node data type
  */
 export class MultiFrontierAdaptiveExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[]; salience?: number }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -125,7 +129,7 @@ export class MultiFrontierAdaptiveExpansion<T> {
 	private readonly neighborCache = new Map<string, Set<string>>();
 
 	/** Configuration with defaults applied */
-	private readonly config: Required<MFASFConfig>;
+	private readonly config: Required<Omit<MFASFConfig, "frontierOrder">>;
 
 	/**
 	 * Create a new multi-frontier adaptive expansion.
@@ -172,6 +176,8 @@ export class MultiFrontierAdaptiveExpansion<T> {
 			// Seeds are discovered at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		this.selectFrontier = frontierSelector(this.frontiers, config.frontierOrder);
 
 		this.stats = {
 			nodesExpanded: 0,
@@ -471,7 +477,7 @@ export class MultiFrontierAdaptiveExpansion<T> {
 			this.stats.iterations++;
 
 			// Select frontier with lowest-priority node at front
-			const activeIndex = this.selectLowestPriorityFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break; // Safety check
 
 			const activeState = this.frontiers[activeIndex];
@@ -585,29 +591,6 @@ export class MultiFrontierAdaptiveExpansion<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the lowest-priority node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectLowestPriorityFrontier(): number {
-		let minPriority = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				const peekPriority = state.frontier.peekPriority();
-				if (peekPriority < minPriority) {
-					minPriority = peekPriority;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
 	}
 
 	/**

@@ -1,11 +1,14 @@
 import { GraphExpander } from "../../interfaces/graph-expander.js";
 import type { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion.js";
+import { type FrontierOrder, frontierSelector } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue.js";
 
 /**
  * Configuration for Intelligent Delayed Termination.
  */
 export interface IntelligentDelayedTerminationConfig {
+	/** How the next frontier is chosen (default `"in-turn"`). */
+	frontierOrder?: FrontierOrder;
 	/**
 	 * Number of additional iterations to continue after overlap is detected.
 	 * Default: 50
@@ -62,6 +65,7 @@ export interface IntelligentDelayedTerminationConfig {
  * @template T - Node data type
  */
 export class IntelligentDelayedTermination<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -131,6 +135,8 @@ export class IntelligentDelayedTermination<T> {
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
 
+		this.selectFrontier = frontierSelector(this.frontiers, config.frontierOrder);
+
 		this.stats = {
 			nodesExpanded: 0,
 			edgesTraversed: 0,
@@ -154,7 +160,7 @@ export class IntelligentDelayedTermination<T> {
 			this.stats.iterations++;
 
 			// Select frontier with lowest-priority node at front
-			const activeIndex = this.selectLowestPriorityFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break; // Safety check (should not happen)
 
 			const activeState = this.frontiers[activeIndex];
@@ -462,40 +468,6 @@ export class IntelligentDelayedTermination<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the lowest-priority node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectLowestPriorityFrontier(): number {
-		let minPriority = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				// Peek at the front node's priority
-				const peekPriority = this.peekPriority(state.frontier);
-				if (peekPriority < minPriority) {
-					minPriority = peekPriority;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
-	}
-
-	/**
-	 * Peek at the priority of the front item without removing it.
-	 * @param queue
-	 * @internal
-	 */
-	private peekPriority(queue: PriorityQueue<string>): number {
-		// O(1) peek at the minimum priority in the min-heap
-		return queue.peekPriority();
 	}
 
 	/**

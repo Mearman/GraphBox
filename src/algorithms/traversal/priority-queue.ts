@@ -23,7 +23,8 @@
  * ```
  */
 export class PriorityQueue<T> {
-	private heap: Array<{ item: T; priority: number }> = [];
+	private heap: Array<{ item: T; priority: number; order: number }> = [];
+	private pushes = 0; // Sequence number: equal priorities leave in the order pushed
 	private itemSet = new Set<T>(); // Track items for duplicate prevention
 
 	/**
@@ -36,7 +37,7 @@ export class PriorityQueue<T> {
 	push(item: T, priority: number): void {
 		if (this.itemSet.has(item)) return; // Prevent duplicates
 
-		this.heap.push({ item, priority });
+		this.heap.push({ item, priority, order: this.pushes++ });
 		this.itemSet.add(item);
 		this.bubbleUp(this.heap.length - 1);
 	}
@@ -103,6 +104,17 @@ export class PriorityQueue<T> {
 	}
 
 	/**
+	 * Whether the entry at `a` leaves before the entry at `b`.
+	 * @param a
+	 * @param b
+	 */
+	private precedes(a: number, b: number): boolean {
+		const first = this.heap[a];
+		const second = this.heap[b];
+		return first.priority < second.priority || (first.priority === second.priority && first.order < second.order);
+	}
+
+	/**
 	 * Bubble up an element to maintain min-heap property.
 	 * @param index
 	 * @internal
@@ -110,7 +122,7 @@ export class PriorityQueue<T> {
 	private bubbleUp(index: number): void {
 		while (index > 0) {
 			const parentIndex = Math.floor((index - 1) / 2);
-			if (this.heap[index].priority >= this.heap[parentIndex].priority) break;
+			if (!this.precedes(index, parentIndex)) break;
 			[this.heap[index], this.heap[parentIndex]] = [this.heap[parentIndex], this.heap[index]];
 			index = parentIndex;
 		}
@@ -127,10 +139,10 @@ export class PriorityQueue<T> {
 			const rightChild = 2 * index + 2;
 			let smallest = index;
 
-			if (leftChild < this.heap.length && this.heap[leftChild].priority < this.heap[smallest].priority) {
+			if (leftChild < this.heap.length && this.precedes(leftChild, smallest)) {
 				smallest = leftChild;
 			}
-			if (rightChild < this.heap.length && this.heap[rightChild].priority < this.heap[smallest].priority) {
+			if (rightChild < this.heap.length && this.precedes(rightChild, smallest)) {
 				smallest = rightChild;
 			}
 			if (smallest === index) break;

@@ -1,5 +1,6 @@
 import { GraphExpander } from "../../interfaces/graph-expander.js";
 import type { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion.js";
+import { takeBestHead, takeTurns } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue.js";
 
 /**
@@ -31,6 +32,7 @@ import { PriorityQueue } from "./priority-queue.js";
  * @template T - Node data type
  */
 export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
+	private readonly selectFrontier: () => number;
 	/** Salience scores for each node (pre-computed from Path Salience ranking) */
 	private readonly nodeSalience: Map<string, number>;
 
@@ -74,8 +76,15 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 	 * @param expander - Underlying graph expander for neighbor access
 	 * @param seeds - Array of seed node IDs
 	 * @param nodeSalience - Map of node ID to salience score (appearance count in top-K paths)
+	 * @param options
+	 * @param options.frontierOrder
 	 */
-	constructor(expander: GraphExpander<T>, seeds: string[], nodeSalience: Map<string, number>) {
+	constructor(
+		expander: GraphExpander<T>,
+		seeds: string[],
+		nodeSalience: Map<string, number>,
+		options: { frontierOrder?: "in-turn" | "global-maximum" } = {}
+	) {
 		if (seeds.length === 0) {
 			throw new Error("At least one seed node is required");
 		}
@@ -105,6 +114,10 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 			// Seeds are discovered at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		this.selectFrontier = options.frontierOrder === "global-maximum"
+			? takeBestHead(this.frontiers, (candidate, best) => candidate > best)
+			: takeTurns(() => this.frontiers.length, (index) => this.frontiers[index].frontier.length > 0);
 	}
 
 	/**
@@ -157,8 +170,7 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 		while (this.hasNonEmptyFrontier()) {
 			this.stats.iterations++;
 
-			// Select frontier with highest-salience node
-			const activeIndex = this.selectHighestSalienceFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break;
 
 			const activeState = this.frontiers[activeIndex];
@@ -245,27 +257,6 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((f) => f.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the highest-salience node.
-	 */
-	private selectHighestSalienceFrontier(): number {
-		let bestIndex = -1;
-		let bestPriority = -Infinity;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const frontier = this.frontiers[index];
-			if (frontier.frontier.length === 0) continue;
-
-			const priority = frontier.frontier.peekPriority();
-			if (priority > bestPriority) {
-				bestPriority = priority;
-				bestIndex = index;
-			}
-		}
-
-		return bestIndex;
 	}
 
 	/**
