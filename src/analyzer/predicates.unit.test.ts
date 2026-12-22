@@ -768,3 +768,24 @@ describe("contracts beyond the exhaustive test", () => {
 		expect([isDense(looped), isSparse(looped), isUnitDisk(positioned)]).toEqual([false, false, false]);
 	});
 });
+
+describe("axis predicates compare every field of a value", () => {
+	const graph = (n: number, edges: ReadonlyArray<readonly [number, number]>): AnalyzerGraph => ({
+		vertices: Array.from({ length: n }, (_, index) => ({ id: `v${index}` })),
+		edges: edges.map(([u, v], index) => ({ id: `e${index}`, endpoints: [`v${u}`, `v${v}`], directed: false })),
+	});
+	/** K3,4 whose first vertex lies in the part of four. */
+	const k43 = graph(7, [0, 1, 2, 3].flatMap((u) => [4, 5, 6].map((v): [number, number] => [u, v])));
+	const c5 = graph(5, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]);
+
+	it("rejects wrong part sizes and gives the smaller part first", () => {
+		expect(axisEquals("completeBipartite", { kind: "complete_bipartite", m: 2, n: 3 })(k43)).toBe(false);
+		expect(hasGraphSpec({ completeBipartite: { kind: "complete_bipartite", m: 3, n: 4 } })(k43)).toBe(true);
+	});
+
+	it("rejects wrong strongly regular parameters", () => {
+		expect(axisEquals("stronglyRegular", { kind: "strongly_regular", k: 2, lambda: 1, mu: 1 })(c5)).toBe(false);
+		expect(axisEquals("stronglyRegular", { kind: "strongly_regular", k: 2, lambda: 0, mu: 2 })(c5)).toBe(false);
+		expect(axisEquals("stronglyRegular", { kind: "strongly_regular", k: 2, lambda: 0, mu: 1 })(c5)).toBe(true);
+	});
+});
