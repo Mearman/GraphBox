@@ -499,7 +499,7 @@ export const stronglyRegularParameters = (g: SimpleGraph): { k: number; lambda: 
 };
 
 /**
- * Part sizes of a complete bipartite graph with two non-empty parts, or `undefined` if the graph is not one.
+ * Part sizes (`m` the smaller) of a complete bipartite graph with two non-empty parts, or `undefined` if the graph is not one.
  * @param g - Graph
  */
 export const completeBipartiteParts = (g: SimpleGraph): { m: number; n: number } | undefined => {
@@ -511,5 +511,5 @@ export const completeBipartiteParts = (g: SimpleGraph): { m: number; n: number }
 		const other = right.has(v) ? left : [...right];
 		return g[v].size === other.length && other.every((w) => g[v].has(w));
 	});
-	return complete ? { m: left.length, n: right.size } : undefined;
+	return complete ? { m: Math.min(left.length, right.size), n: Math.max(left.length, right.size) } : undefined;
 };
