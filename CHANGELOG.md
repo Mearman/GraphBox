@@ -1,3 +1,13 @@
+## [1.5.3](https://github.com/Mearman/GraphBox/compare/v1.5.2...v1.5.3) (2026-12-22)
+
+### Bug Fixes
+
+* **analyzer:** compare every field of an axis value in predicate factories ([34fe4a0](https://github.com/Mearman/GraphBox/commit/34fe4a0b62da4192d7350fa6b9f75d18be5ca659)), closes [#54](https://github.com/Mearman/GraphBox/issues/54)
+
+### Tests
+
+* **analyzer:** expect axis predicates to compare every field ([66e1e42](https://github.com/Mearman/GraphBox/commit/66e1e42a3d1bef086d3a55c8de2a9d028019241b)), closes [#54](https://github.com/Mearman/GraphBox/issues/54)
+
 ## [1.5.2](https://github.com/Mearman/GraphBox/compare/v1.5.1...v1.5.2) (2026-12-22)
 
 ### Bug Fixes
