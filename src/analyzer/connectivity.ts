@@ -5,6 +5,7 @@
  * completeness, partiteness, and density.
  */
 
+import { asSimpleGraph, isForestGraph } from "./recognition";
 import type {
 	AnalyzerGraph
 } from "./types";
@@ -33,10 +34,9 @@ export const computeCycles = (g: AnalyzerGraph): { kind: "cycles_allowed" } | { 
 	}
 
 	if (isUndirectedBinary) {
-		// For undirected graphs: acyclic if E < V (forest)
-		// A tree has E = V - 1, a forest with k components has E = V - k
-		// So any undirected binary graph with E < V is acyclic
-		return g.edges.length < g.vertices.length ? { kind: "acyclic" } : { kind: "cycles_allowed" };
+		// Self-loops and repeated edges are cycles, so only a simple forest is acyclic.
+		const graph = asSimpleGraph(g);
+		return graph && isForestGraph(graph) ? { kind: "acyclic" } : { kind: "cycles_allowed" };
 	}
 
 	// Mixed or non-binary graphs: conservative fallback

@@ -383,14 +383,8 @@ describe("computeStronglyRegular", () => {
 		expect(result).toEqual({ kind: "not_strongly_regular" });
 	});
 
-	it("returns strongly_regular for K4", () => {
-		const result = computeStronglyRegular(k4);
-		expect(result.kind).toBe("strongly_regular");
-		if (result.kind === "strongly_regular") {
-			expect(result.k).toBe(3);
-			expect(result.lambda).toBe(2);
-			expect(result.mu).toBe(-1); // no non-adjacent pairs in K4
-		}
+	it("excludes complete graphs", () => {
+		expect(computeStronglyRegular(k4)).toEqual({ kind: "not_strongly_regular" });
 	});
 });
 
@@ -470,9 +464,9 @@ describe("computeVertexTransitive", () => {
 // ============================================================================
 
 describe("computeCompleteBipartite", () => {
-	it("returns complete_bipartite for empty graph", () => {
+	it("returns not_complete_bipartite for empty graph, which has no non-empty parts", () => {
 		const result = computeCompleteBipartite(emptyGraph);
-		expect(result.kind).toBe("complete_bipartite");
+		expect(result.kind).toBe("not_complete_bipartite");
 	});
 
 	it("returns not_complete_bipartite for triangle (not bipartite)", () => {

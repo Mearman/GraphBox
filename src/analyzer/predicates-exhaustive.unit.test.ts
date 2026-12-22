@@ -336,7 +336,7 @@ const DEFINITIONS: ReadonlyArray<readonly [string, (g: AnalyzerGraph) => boolean
 	["isRegular", isRegular, (g) => new Set(degrees(g)).size === 1],
 	["isGraphConnected", isGraphConnected, connected],
 	["isEulerian", isEulerian, eulerian],
-	["isStar", isStar, (g) => g.length >= 3 && connected(g) && forest(g) && degrees(g).includes(g.length - 1)],
+	["isStar", isStar, (g) => forest(g) && degrees(g).includes(g.length - 1)],
 	["isPlanar", isPlanar, planar],
 	["isChordal", isChordal, chordal],
 	["isInterval", isInterval, interval],

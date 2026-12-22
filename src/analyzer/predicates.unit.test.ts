@@ -626,8 +626,12 @@ describe("isKRegular", () => {
 });
 
 describe("isStronglyRegular", () => {
-	it("returns true for K4", () => {
-		expect(isStronglyRegular(k4)).toBe(true);
+	it("returns true for C4", () => {
+		expect(isStronglyRegular(cycle4)).toBe(true);
+	});
+
+	it("returns false for K4, as complete graphs are excluded", () => {
+		expect(isStronglyRegular(k4)).toBe(false);
 	});
 
 	it("returns false for star", () => {
@@ -674,5 +678,69 @@ describe("isCompleteBipartite", () => {
 
 	it("returns false for triangle (not bipartite)", () => {
 		expect(isCompleteBipartite(simpleTriangle)).toBe(false);
+	});
+});
+
+// ============================================================================
+// Inputs outside the simple undirected graphs, and sizes beyond the exhaustive test
+// ============================================================================
+
+const graphOf = (n: number, edges: ReadonlyArray<readonly [number, number]>, directed = false): AnalyzerGraph => ({
+	vertices: Array.from({ length: n }, (_, index) => ({ id: `v${index}` })),
+	edges: edges.map(([u, v], index) => ({ id: `e${index}`, endpoints: [`v${u}`, `v${v}`], directed })),
+});
+
+const CLASS_PREDICATES = [
+	isTree, isForest, isStar, isComplete, isPlanar, isChordal, isInterval, isPermutation, isComparability, isPerfect,
+	isSplit, isCograph, isThreshold, isLineGraph, isClawFree, isStronglyRegular, isSelfComplementary, isVertexTransitive, isCompleteBipartite,
+];
+
+describe("class predicates on graphs that are not simple and undirected", () => {
+	it.each([
+		["a self-loop", graphOf(3, [[0, 1], [1, 2], [2, 2]])],
+		["a repeated edge", graphOf(3, [[0, 1], [1, 0], [1, 2]])],
+		["a directed cycle", graphOf(3, [[0, 1], [1, 2], [2, 0]], true)],
+	])("are all false with %s", (_name, graph) => {
+		expect(CLASS_PREDICATES.filter((predicate) => predicate(graph)).map((predicate) => predicate.name)).toEqual([]);
+	});
+
+	it("does not call a looped graph regular, cubic or bipartite", () => {
+		const looped = graphOf(2, [[0, 0], [1, 1]]);
+		expect([isRegular(looped), isCubic(looped), isKRegular(0)(looped), isBipartite(looped)]).toEqual([false, false, false, false]);
+	});
+
+	it("judges Euler circuits by the edge component and bipartiteness regardless of direction", () => {
+		expect(isEulerian(graphOf(4, [[0, 1], [1, 2], [2, 0]]))).toBe(true);
+		expect(isEulerian(graphOf(6, [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]]))).toBe(false);
+		expect(isEulerian(graphOf(2, [[0, 1], [1, 0]], true))).toBe(true);
+		expect(isBipartite(graphOf(2, [[0, 1]], true))).toBe(true);
+		expect(isTree(_emptyGraph)).toBe(false);
+		expect(isForest(_emptyGraph)).toBe(true);
+	});
+});
+
+describe("planarity and interval graphs beyond seven vertices", () => {
+	const cycle = (n: number, offset = 0, step = 1): Array<[number, number]> =>
+		Array.from({ length: n }, (_, index) => [offset + index, offset + ((index + step) % n)]);
+	const spokes = (n: number): Array<[number, number]> => Array.from({ length: n }, (_, index) => [index, n + index]);
+
+	it("rejects the Petersen graph and accepts the pentagonal prism", () => {
+		expect(isPlanar(graphOf(10, [...cycle(5), ...spokes(5), ...cycle(5, 5, 2)]))).toBe(false);
+		expect(isPlanar(graphOf(10, [...cycle(5), ...spokes(5), ...cycle(5, 5)]))).toBe(true);
+	});
+
+	it("accepts a large grid and rejects it once two opposite sides are cross-linked", () => {
+		const side = 8;
+		const grid = Array.from({ length: side * side }, (_, v) => v).flatMap((v): Array<[number, number]> => [
+			...(v % side < side - 1 ? [[v, v + 1] as [number, number]] : []),
+			...(v + side < side * side ? [[v, v + side] as [number, number]] : []),
+		]);
+		expect(isPlanar(graphOf(side * side, grid))).toBe(true);
+		const corners: Array<[number, number]> = [[0, side * side - 1], [side - 1, side * (side - 1)]];
+		expect(isPlanar(graphOf(side * side, [...grid, ...corners]))).toBe(false);
+	});
+
+	it("rejects a long cycle as an interval graph", () => {
+		expect(isInterval(graphOf(30, cycle(30)))).toBe(false);
 	});
 });

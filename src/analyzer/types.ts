@@ -4,6 +4,8 @@
  * Shared types, compute policy, and helper functions for graph analysis.
  */
 
+import { isChordalGraph, underlyingGraph } from "./recognition";
+
 // ============================================================================
 // Graph Model (namespaced to avoid conflicts with types/graph.ts)
 // ============================================================================
@@ -192,79 +194,8 @@ export const isBipartiteUndirectedBinary = (g: AnalyzerGraph): boolean => {
 };
 
 /**
- * Check if an undirected binary graph is chordal using Maximum Cardinality Search.
- * A graph is chordal if every cycle of length >= 4 has a chord (equivalent to having a PEO).
+ * Check if the simple graph underlying the undirected binary edges is chordal (every cycle of length >= 4 has a chord).
  * @param g - Graph to check
  * @returns True if graph is chordal
  */
-export const isChordalUndirectedBinary = (g: AnalyzerGraph): boolean => {
-	if (g.vertices.length <= 3) return true;
-
-	// Maximum Cardinality Search to find PEO
-	const vertices = g.vertices.map(v => v.id);
-	const adj = buildAdjUndirectedBinary(g);
-	const numbered = new Set<AnalyzerVertexId>();
-	const order: AnalyzerVertexId[] = [];
-	const weights: Record<AnalyzerVertexId, number> = {};
-
-	// Initialize weights
-	for (const v of vertices) weights[v] = 0;
-
-	// MCS: repeatedly pick vertex with maximum weight among unnumbered
-	for (let index = 0; index < vertices.length; index++) {
-		let maxWeight = -1;
-		let maxV: AnalyzerVertexId | null = null;
-
-		for (const v of vertices) {
-			if (!numbered.has(v) && weights[v] > maxWeight) {
-				maxWeight = weights[v];
-				maxV = v;
-			}
-		}
-
-		if (maxV === null) break;
-
-		numbered.add(maxV);
-		order.push(maxV);
-
-		// Update weights of unnumbered neighbors
-		for (const nb of adj[maxV] ?? []) {
-			if (!numbered.has(nb)) {
-				weights[nb]++;
-			}
-		}
-	}
-
-	// Check if this is a perfect elimination ordering
-	// For MCS, we check that for each vertex, its earlier neighbors form a clique
-	const earlierNeighbors = new Map<AnalyzerVertexId, Set<AnalyzerVertexId>>();
-
-	for (let index = 0; index < order.length; index++) {
-		const v = order[index];
-		const earlierNbs = new Set<AnalyzerVertexId>();
-
-		// Find neighbors that appear earlier in ordering
-		for (const nb of adj[v] ?? []) {
-			const index_ = order.indexOf(nb);
-			if (index_ < index) earlierNbs.add(nb);
-		}
-
-		earlierNeighbors.set(v, earlierNbs);
-	}
-
-	// Check each set of earlier neighbors forms a clique
-	for (const [, earlierNbs] of earlierNeighbors) {
-		const nbs = [...earlierNbs];
-		for (let index = 0; index < nbs.length; index++) {
-			for (let index_ = index + 1; index_ < nbs.length; index_++) {
-				// Check if nbs[i] and nbs[j] are adjacent
-				const adjList = adj[nbs[index]] ?? [];
-				if (!adjList.includes(nbs[index_])) {
-					return false; // Not a clique
-				}
-			}
-		}
-	}
-
-	return true;
-};
+export const isChordalUndirectedBinary = (g: AnalyzerGraph): boolean => isChordalGraph(underlyingGraph(g));
