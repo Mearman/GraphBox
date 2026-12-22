@@ -39,27 +39,24 @@ export const takeTurns = (count: () => number, hasNodes: (index: number) => bool
 };
 
 /**
- * Selector of the frontier whose head priority is best across all queues.
+ * Selector of the frontier whose head leaves first across all queues: lowest priority, then lowest tie-break.
  *
- * @param frontiers - The frontiers, in seed order
- * @param beats - Whether one head priority is strictly better than another; ties go to the earlier seed
+ * @param frontiers - The frontiers, in seed order; full ties go to the earlier seed
  * @returns A function giving the chosen index, or -1 if every queue is empty
  */
 export const takeBestHead = (
 	frontiers: ReadonlyArray<{ frontier: PriorityQueue<string> }>,
-	beats: (candidate: number, best: number) => boolean,
 ): (() => number) => () => {
-	let bestIndex = -1;
-	let bestPriority: number | undefined;
+	let best: { index: number; priority: number; tieBreak: number } | undefined;
 	for (const [index, { frontier }] of frontiers.entries()) {
 		if (frontier.length === 0) continue;
 		const priority = frontier.peekPriority();
-		if (bestPriority === undefined || beats(priority, bestPriority)) {
-			bestIndex = index;
-			bestPriority = priority;
+		const tieBreak = frontier.peekTieBreak();
+		if (!best || (priority - best.priority || tieBreak - best.tieBreak) < 0) {
+			best = { index, priority, tieBreak };
 		}
 	}
-	return bestIndex;
+	return best?.index ?? -1;
 };
 
 /**
@@ -75,4 +72,4 @@ export const frontierSelector = (
 ): (() => number) =>
 	order === "in-turn"
 		? takeTurns(() => frontiers.length, (index) => frontiers[index].frontier.length > 0)
-		: takeBestHead(frontiers, (candidate, best) => candidate < best);
+		: takeBestHead(frontiers);

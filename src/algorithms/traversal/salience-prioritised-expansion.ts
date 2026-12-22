@@ -96,11 +96,7 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 		// Initialize frontiers
 		for (const [index, seed] of seeds.entries()) {
 			const frontier = new PriorityQueue<string>();
-			// Priority: [salience score, -degree] for max-heap on salience, min on degree
-			const priority = expander.calculatePriority(seed);
-			const salience = this.nodeSalience.get(seed) ?? 0;
-			// Composite priority: higher salience is better, same salience -> lower degree is better
-			frontier.push(seed, salience * 1000 - priority); // Scale salience to dominate degree
+			this.enqueue(frontier, seed);
 
 			this.frontiers.push({
 				index,
@@ -116,8 +112,17 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 		}
 
 		this.selectFrontier = options.frontierOrder === "global-maximum"
-			? takeBestHead(this.frontiers, (candidate, best) => candidate > best)
+			? takeBestHead(this.frontiers)
 			: takeTurns(() => this.frontiers.length, (index) => this.frontiers[index].frontier.length > 0);
+	}
+
+	/**
+	 * Queue a node so that higher salience leaves first and, at equal salience, lower degree priority.
+	 * @param frontier - Queue of the discovering seed
+	 * @param nodeId - Node to queue
+	 */
+	private enqueue(frontier: PriorityQueue<string>, nodeId: string): void {
+		frontier.push(nodeId, -(this.nodeSalience.get(nodeId) ?? 0), this.expander.calculatePriority(nodeId));
 	}
 
 	/**
@@ -201,10 +206,7 @@ export class SaliencePrioritisedExpansion<T> implements GraphExpander<T> {
 					this.nodeDiscoveryIteration.set(targetId, this.stats.iterations);
 				}
 
-				// Add to frontier with salience priority
-				const neighborSalience = this.nodeSalience.get(targetId) ?? 0;
-				const priority = neighborSalience * 1000 - this.expander.calculatePriority(targetId);
-				activeState.frontier.push(targetId, priority);
+				this.enqueue(activeState.frontier, targetId);
 
 				// Check for intersections with other frontiers
 				for (let otherIndex = 0; otherIndex < this.frontiers.length; otherIndex++) {

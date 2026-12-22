@@ -23,8 +23,8 @@
  * ```
  */
 export class PriorityQueue<T> {
-	private heap: Array<{ item: T; priority: number; order: number }> = [];
-	private pushes = 0; // Sequence number: equal priorities leave in the order pushed
+	private heap: Array<{ item: T; priority: number; tieBreak: number; order: number }> = [];
+	private pushes = 0; // Sequence number: entries equal in priority and tie-break leave in the order pushed
 	private itemSet = new Set<T>(); // Track items for duplicate prevention
 
 	/**
@@ -33,11 +33,12 @@ export class PriorityQueue<T> {
 	 *
 	 * @param item - Item to add
 	 * @param priority - Priority value (lower values = higher priority)
+	 * @param tieBreak - Orders items of equal priority (lower first, default 0)
 	 */
-	push(item: T, priority: number): void {
+	push(item: T, priority: number, tieBreak = 0): void {
 		if (this.itemSet.has(item)) return; // Prevent duplicates
 
-		this.heap.push({ item, priority, order: this.pushes++ });
+		this.heap.push({ item, priority, tieBreak, order: this.pushes++ });
 		this.itemSet.add(item);
 		this.bubbleUp(this.heap.length - 1);
 	}
@@ -86,6 +87,15 @@ export class PriorityQueue<T> {
 	}
 
 	/**
+	 * Peek at the tie-break of the minimum item without removing it.
+	 *
+	 * @returns Tie-break of the item that leaves next, or Infinity if queue is empty
+	 */
+	peekTieBreak(): number {
+		return this.heap[0]?.tieBreak ?? Infinity;
+	}
+
+	/**
 	 * Check if an item is in the queue.
 	 *
 	 * @param item - Item to check
@@ -111,7 +121,7 @@ export class PriorityQueue<T> {
 	private precedes(a: number, b: number): boolean {
 		const first = this.heap[a];
 		const second = this.heap[b];
-		return first.priority < second.priority || (first.priority === second.priority && first.order < second.order);
+		return (first.priority - second.priority || first.tieBreak - second.tieBreak || first.order - second.order) < 0;
 	}
 
 	/**
