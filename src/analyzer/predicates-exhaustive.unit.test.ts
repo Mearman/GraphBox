@@ -6,6 +6,19 @@
 
 import { describe, expect, it } from "vitest";
 
+import { SUBGRAPH_PATTERNS } from "../algorithms/extraction/forbidden-subgraphs";
+import {
+	computeATFree,
+	computeBullFree,
+	computeC5Free,
+	computeDistanceHereditary,
+	computeGemFree,
+	computeHHFree,
+	computeP5Free,
+	computeWeaklyChordal
+} from "./forbidden-subgraph";
+import { computeCircularArc, computeProperCircularArc } from "./intersection";
+import { computeModular, computePtolemaic, computeQuasiLine } from "./perfect-variants";
 import {
 	isBipartite,
 	isChordal,
@@ -36,6 +49,8 @@ import {
 	isTree,
 	isVertexTransitive,
 } from "./predicates";
+import { computeProbeChordal, computeProbeInterval } from "./probe";
+import { computeWeaklyChordal as computeStructuralWeaklyChordal } from "./structural";
 import type { AnalyzerGraph } from "./types";
 
 /** A simple graph on vertices 0..n-1 as neighbour bit masks. */
@@ -422,5 +437,148 @@ describe("directed predicates against their definitions", () => {
 		// An arcless directed graph has no direction to read, so it is judged as undirected above.
 		const wrong = DIRECTED.filter(({ n, arcs }) => arcs.length > 0 && isEulerian(toAnalyzer(n, arcs, true)) !== closedWalk(arcs));
 		expect(wrong.slice(0, 3)).toEqual([]);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// GraphSpec axes without a named predicate
+// ---------------------------------------------------------------------------
+
+/** Forbidden graphs, written here independently of the pattern library. */
+const FORBIDDEN: Readonly<Record<string, Masks>> = {
+	P5: fromEdges(5, [[0, 1], [1, 2], [2, 3], [3, 4]]),
+	C5: fromEdges(5, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]),
+	bull: fromEdges(5, [[0, 1], [1, 2], [2, 0], [0, 3], [1, 4]]),
+	gem: fromEdges(5, [[0, 1], [1, 2], [2, 3], [4, 0], [4, 1], [4, 2], [4, 3]]),
+	house: fromEdges(5, [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4]]),
+	banner: fromEdges(5, [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4]]),
+	net: fromEdges(6, [[0, 1], [1, 2], [2, 0], [0, 3], [1, 4], [2, 5]]),
+	dart: fromEdges(5, [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [0, 4]]),
+	kite: fromEdges(5, [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [3, 4]]),
+};
+const induced = (g: Masks, set: number): Masks => {
+	const kept = bits(set);
+	return kept.map((v) => kept.reduce((mask, w, at) => (adjacent(g, v, w) ? mask | (1 << at) : mask), 0));
+};
+const contains = (g: Masks, pattern: Masks): boolean => {
+	const key = canonical(pattern);
+	return subsets(g).some((set) => bits(set).length === pattern.length && canonical(induced(g, set)) === key);
+};
+const asteroidalTriple = (g: Masks): boolean => {
+	const linked = (x: number, y: number, z: number): boolean => {
+		const allowed = everything(g) & ~g[z] & ~(1 << z);
+		return (allowed & (1 << x)) !== 0 && (reach(g, x, allowed) & (1 << y)) !== 0;
+	};
+	return range(g.length).some((x) =>
+		range(g.length).some((y) =>
+			range(g.length).some((z) => x < y && y < z && !adjacent(g, x, y) && !adjacent(g, x, z) && !adjacent(g, y, z) && linked(x, y, z) && linked(x, z, y) && linked(y, z, x)),
+		),
+	);
+};
+const longHole = (g: Masks): boolean =>
+	subsets(g).some(
+		(set) => bits(set).length >= 5 && bits(set).every((v) => bits(g[v] & set).length === 2) && reach(g, bits(set)[0], set) === set,
+	);
+/**
+ * Distances inside `set` from `from`, by breadth; unreached vertices are absent.
+ * @param g
+ * @param from
+ * @param set
+ */
+const distances = (g: Masks, from: number, set: number): Map<number, number> => {
+	const found = new Map([[from, 0]]);
+	for (const [v, d] of found) {
+		for (const w of bits(g[v] & set)) if (!found.has(w)) found.set(w, d + 1);
+	}
+	return found;
+};
+/**
+ * Every connected induced subgraph keeps the distances of the whole graph.
+ * @param g
+ */
+const distanceHereditary = (g: Masks): boolean => {
+	const whole = range(g.length).map((v) => distances(g, v, everything(g)));
+	return subsets(g).every((set) =>
+		set === 0 ||
+		reach(g, bits(set)[0], set) !== set ||
+		bits(set).every((u) => [...distances(g, u, set)].every(([v, d]) => d === whole[u].get(v))),
+	);
+};
+/**
+ * Ptolemy's inequality holds for every four vertices of a component.
+ * @param g
+ */
+const ptolemaic = (g: Masks): boolean => {
+	const d = range(g.length).map((v) => distances(g, v, everything(g)));
+	const between = (u: number, v: number): number => d[u].get(v) ?? 0;
+	return range(g.length).every((u) =>
+		[...d[u].keys()].every((v) =>
+			[...d[u].keys()].every((w) =>
+				[...d[u].keys()].every((x) => between(u, v) * between(w, x) <= between(u, w) * between(v, x) + between(u, x) * between(v, w)),
+			),
+		),
+	);
+};
+const quasiLine = (g: Masks): boolean => range(g.length).every((v) => colourable(complement(g), 2, g[v]));
+/**
+ * No set of two or more vertices, short of all of them, looks the same from every vertex outside it.
+ * @param g
+ */
+const prime = (g: Masks): boolean =>
+	!subsets(g).some(
+		(set) =>
+			bits(set).length >= 2 &&
+			set !== everything(g) &&
+			bits(everything(g) & ~set).every((w) => (g[w] & set) === 0 || (g[w] & set) === set),
+	);
+
+type Axis = (g: AnalyzerGraph) => { kind: string };
+const AXES: ReadonlyArray<readonly [string, Axis, string, (g: Masks) => boolean]> = [
+	["p5Free", (g) => computeP5Free(g), "p5_free", (g) => !contains(g, FORBIDDEN.P5)],
+	["c5Free", (g) => computeC5Free(g), "c5_free", (g) => !contains(g, FORBIDDEN.C5)],
+	["bullFree", (g) => computeBullFree(g), "bull_free", (g) => !contains(g, FORBIDDEN.bull)],
+	["gemFree", (g) => computeGemFree(g), "gem_free", (g) => !contains(g, FORBIDDEN.gem)],
+	["atFree", (g) => computeATFree(g), "at_free", (g) => !asteroidalTriple(g)],
+	["hhFree", (g) => computeHHFree(g), "hh_free", (g) => !contains(g, FORBIDDEN.house) && !longHole(g)],
+	["distanceHereditary", (g) => computeDistanceHereditary(g), "distance_hereditary", distanceHereditary],
+	["weaklyChordal", (g) => computeWeaklyChordal(g), "weakly_chordal", (g) => !longHole(g) && !longHole(complement(g))],
+	["structural weaklyChordal", (g) => computeStructuralWeaklyChordal(g), "weakly_chordal", (g) => !longHole(g) && !longHole(complement(g))],
+	["ptolemaic", (g) => computePtolemaic(g), "ptolemaic", ptolemaic],
+	["quasiLine", (g) => computeQuasiLine(g), "quasi_line", quasiLine],
+	["modular", (g) => computeModular(g), "modular", prime],
+];
+
+/**
+ * Axes with no practical exact test here: a positive answer must be right, and there is never a negative one.
+ * @param g
+ */
+const SOUND_ONLY: ReadonlyArray<readonly [string, Axis, string, (g: Masks) => boolean]> = [
+	["circularArc", (g) => computeCircularArc(g), "circular_arc", interval],
+	["properCircularArc", (g) => computeProperCircularArc(g), "proper_circular_arc", (g) => interval(g) && !hasInduced(g, 4, "1113")],
+	["probeChordal", (g) => computeProbeChordal(g), "probe_chordal", chordal],
+	["probeInterval", (g) => computeProbeInterval(g), "probe_interval", interval],
+];
+
+describe("GraphSpec axes against their definitions", () => {
+	it.each(Object.entries(FORBIDDEN))("the %s pattern is that graph", (name, expected) => {
+		const pattern = Object.values(SUBGRAPH_PATTERNS).find((candidate) => candidate.name === name);
+		expect(pattern && canonical(fromEdges(pattern.size, pattern.edges))).toBe(canonical(expected));
+	});
+
+	it.each(AXES)("%s", { timeout: 600_000 }, (_name, axis, member, definition) => {
+		const wrong = GRAPHS.filter((g) => (axis(toAnalyzer(g.length, edgesOf(g), false)).kind === member) !== definition(g));
+		expect(wrong.slice(0, 3).map(describeGraph)).toEqual([]);
+	});
+
+	it.each(SOUND_ONLY)("%s only answers what it can show", { timeout: 600_000 }, (_name, axis, member, definition) => {
+		const wrong = GRAPHS.filter((g) => {
+			const { kind } = axis(toAnalyzer(g.length, edgesOf(g), false));
+			return kind === member ? !definition(g) : kind !== "unconstrained";
+		});
+		expect(wrong.slice(0, 3).map(describeGraph)).toEqual([]);
+	});
+
+	it.each([...AXES, ...SOUND_ONLY])("%s is unconstrained for a directed graph", (_name, axis) => {
+		expect(axis(toAnalyzer(3, [[0, 1], [1, 2]], true))).toEqual({ kind: "unconstrained" });
 	});
 });

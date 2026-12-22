@@ -4,6 +4,7 @@
  * Every function here either decides its class from the definition or a characterisation of it, or (where only an exponential search is practical) returns `undefined` above {@link EXACT_SEARCH_VERTEX_LIMIT}. None guesses.
  */
 
+import { hasInducedSubgraph, SUBGRAPH_PATTERNS } from "../algorithms/extraction/forbidden-subgraphs";
 import type { AnalyzerGraph } from "./types";
 
 /** A simple undirected graph on vertices 0..n-1: `graph[v]` is the set of neighbours of `v`. */
@@ -103,11 +104,10 @@ export const isChordalGraph = (g: SimpleGraph): boolean => {
 };
 
 /**
- * Lekkerkerker and Boland: interval graphs are the chordal graphs with no asteroidal triple.
+ * Whether three vertices are pairwise joined by paths that avoid the closed neighbourhood of the third.
  * @param g - Graph
  */
-export const isIntervalGraph = (g: SimpleGraph): boolean => {
-	if (!isChordalGraph(g)) return false;
+export const hasAsteroidalTripleGraph = (g: SimpleGraph): boolean => {
 	// componentAway[x][y]: the component of g minus the closed neighbourhood of x that holds y.
 	const componentAway = g.map((neighbours, x) => {
 		const label = new Map<number, number>();
@@ -121,10 +121,16 @@ export const isIntervalGraph = (g: SimpleGraph): boolean => {
 		const at = componentAway[x].get(y);
 		return at !== undefined && at === componentAway[x].get(z);
 	};
-	return !vertices(g).some((x) =>
+	return vertices(g).some((x) =>
 		vertices(g).some((y) => y > x && vertices(g).some((z) => z > y && linked(x, y, z) && linked(y, x, z) && linked(z, x, y))),
 	);
 };
+
+/**
+ * Lekkerkerker and Boland: interval graphs are the chordal graphs with no asteroidal triple.
+ * @param g - Graph
+ */
+export const isIntervalGraph = (g: SimpleGraph): boolean => isChordalGraph(g) && !hasAsteroidalTripleGraph(g);
 
 /**
  * Golumbic: a graph has a transitive orientation exactly when no implication class holds both an arc and its reverse.
@@ -512,4 +518,103 @@ export const completeBipartiteParts = (g: SimpleGraph): { m: number; n: number }
 		return g[v].size === other.length && other.every((w) => g[v].has(w));
 	});
 	return complete ? { m: Math.min(left.length, right.size), n: Math.max(left.length, right.size) } : undefined;
+};
+
+/**
+ * An induced cycle of length at least five. Such a cycle holds an induced path u-v-w-x whose ends are joined again outside the closed neighbourhoods of v and w, and any such join closes one.
+ * @param g - Graph
+ */
+const hasLongHole = (g: SimpleGraph): boolean =>
+	g.some((ofV, v) =>
+		[...ofV].some((w) =>
+			[...ofV].some((u) =>
+				u !== w && !g[w].has(u) && [...g[w]].some((x) => {
+					if (x === v || ofV.has(x) || g[u].has(x)) return false;
+					const allowed = new Set(vertices(g).filter((y) => y === u || y === x || (y !== v && y !== w && !ofV.has(y) && !g[w].has(y))));
+					return components(g, allowed).some((part) => part.includes(u) && part.includes(x));
+				}),
+			),
+		),
+	);
+
+/**
+ * No induced cycle of length at least five in the graph or its complement.
+ * @param g - Graph
+ */
+export const isWeaklyChordalGraph = (g: SimpleGraph): boolean => !hasLongHole(g) && !hasLongHole(complementGraph(g));
+
+/**
+ * No induced house and no induced cycle of length at least five.
+ * @param g - Graph
+ */
+export const isHouseHoleFreeGraph = (g: SimpleGraph): boolean => !hasLongHole(g) && !hasInducedSubgraph(adjacencyMap(g), SUBGRAPH_PATTERNS.house);
+
+const adjacencyMap = (g: SimpleGraph): ReadonlyMap<number, ReadonlySet<number>> => new Map(g.entries());
+
+/**
+ * Bandelt and Mulder: distance-hereditary graphs are those reduced to single vertices by repeatedly deleting an isolated vertex, a pendant vertex or one of a pair of twins.
+ * @param g - Graph
+ */
+export const isDistanceHereditaryGraph = (g: SimpleGraph): boolean => {
+	const left = new Set(vertices(g));
+	const around = (v: number): number[] => [...g[v]].filter((w) => left.has(w));
+	const twins = (u: number, v: number): boolean => {
+		const ofU = around(u).filter((w) => w !== v);
+		return ofU.length === around(v).filter((w) => w !== u).length && ofU.every((w) => g[v].has(w));
+	};
+	while (left.size > 1) {
+		const removable = [...left].find((v) => around(v).length <= 1 || [...left].some((u) => u !== v && twins(u, v)));
+		if (removable === undefined) return false;
+		left.delete(removable);
+	}
+	return true;
+};
+
+/**
+ * Howorka: ptolemaic graphs are the chordal distance-hereditary graphs.
+ * @param g - Graph
+ */
+export const isPtolemaicGraph = (g: SimpleGraph): boolean => isChordalGraph(g) && isDistanceHereditaryGraph(g);
+
+/**
+ * The neighbourhood of every vertex is covered by two cliques, that is, its complement is bipartite.
+ * @param g - Graph
+ */
+export const isQuasiLineGraph = (g: SimpleGraph): boolean =>
+	g.every((neighbours) => {
+		const list = [...neighbours];
+		return isBipartiteGraph(list.map((u) => new Set(list.flatMap((v, at) => (u === v || g[u].has(v) ? [] : [at])))));
+	});
+
+/**
+ * Every module is trivial: the smallest module holding any two vertices is the whole graph.
+ * @param g - Graph
+ */
+export const isPrimeGraph = (g: SimpleGraph): boolean =>
+	g.length <= 2 ||
+	vertices(g).every((a) =>
+		vertices(g).slice(a + 1).every((b) => {
+			const module = new Set([a, b]);
+			// A vertex adjacent to some but not all members belongs to every module holding them.
+			const splitter = (): number | undefined =>
+				vertices(g).find((w) => !module.has(w) && [...module].some((v) => g[w].has(v)) && [...module].some((v) => !g[w].has(v)));
+			for (let w = splitter(); w !== undefined; w = splitter()) module.add(w);
+			return module.size === g.length;
+		}),
+	);
+
+type Undecided = { kind: "unconstrained" };
+
+/**
+ * Classify a simple undirected graph; anything else, or an undecided answer, is unconstrained.
+ * @param g - Graph to classify
+ * @param decide - Recognition, `undefined` when undecided
+ * @param yes - Kind reported for members
+ * @param no - Kind reported for non-members
+ */
+export const classify = <Y extends string, N extends string>(g: AnalyzerGraph, decide: (graph: SimpleGraph) => boolean | undefined, yes: Y, no: N): { kind: Y } | { kind: N } | Undecided => {
+	const graph = asSimpleGraph(g);
+	const member = graph && decide(graph);
+	if (member === undefined) return { kind: "unconstrained" };
+	return member ? { kind: yes } : { kind: no };
 };

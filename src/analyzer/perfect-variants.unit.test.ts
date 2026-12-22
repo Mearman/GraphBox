@@ -50,23 +50,8 @@ describe("computeQuasiLine", () => {
 		expect(computeQuasiLine(g).kind).toBe("quasi_line");
 	});
 
-	it("should detect gem and classify as not quasi-line", () => {
-		// Gem: P4 with a universal vertex
-		//     2
-		//     |
-		// 0 - 1 - 3
-		//     |
-		//     4
-		// Plus edges: 2-3, 2-4, 3-4 (making 2,3,4 a triangle)
-		const g = makeGraph(["0", "1", "2", "3", "4"], [
-			["0", "1"],
-			["1", "2"],
-			["1", "3"],
-			["1", "4"],
-			["2", "3"],
-			["2", "4"],
-			["3", "4"],
-		]);
+	it("should detect a claw and classify as not quasi-line", () => {
+		const g = makeGraph(["0", "1", "2", "3"], [["0", "1"], ["0", "2"], ["0", "3"]]);
 		expect(computeQuasiLine(g).kind).toBe("not_quasi_line");
 	});
 
@@ -222,21 +207,12 @@ describe("computeModular", () => {
 		expect(computeModular(g).kind).toBe("not_modular");
 	});
 
-	it("should use degree heuristic for large graphs with distinct degrees", () => {
-		// Create a path of 25 vertices (triggers heuristic at >= 25 nodes)
-		// Endpoints have degree 1, middle vertices degree 2 (not all distinct)
-		const vertices = Array.from({ length: 25 }, (_, index) => `V${index}`);
-		const edges: Array<[string, string]> = [];
-		for (let index = 0; index < 24; index++) {
-			edges.push([`V${index}`, `V${index + 1}`]);
-		}
-
-		const g = makeGraph(vertices, edges);
-		const result = computeModular(g);
-
-		// Degree heuristic: endpoints have degree 1, middle vertices degree 2
-		// Not all distinct, so should return unconstrained for large graph
-		expect(result.kind).toBe("unconstrained");
+	it("should decide large graphs exactly", () => {
+		const names = Array.from({ length: 30 }, (_, index) => `v${index}`);
+		const path = names.slice(1).map((name, index): [string, string] => [names[index], name]);
+		expect(computeModular(makeGraph(names, path)).kind).toBe("modular");
+		// A second leaf beside an end vertex makes the two leaves a module
+		expect(computeModular(makeGraph([...names, "twin"], [...path, [names[1], "twin"]])).kind).toBe("not_modular");
 	});
 
 	it("should return unconstrained for directed graphs", () => {

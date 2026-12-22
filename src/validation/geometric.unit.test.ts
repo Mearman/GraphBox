@@ -229,7 +229,16 @@ describe("validatePlanar", () => {
 			);
 			const result = validatePlanar(graph);
 			expect(result.valid).toBe(true);
-			expect(result.message).toContain("Euler's formula");
+			expect(result.actual).toBe("planar");
+		});
+
+		it("should reject K3,3, which is within the edge bound", () => {
+			const graph = createGraph(
+				["a", "b", "c", "x", "y", "z"].map((id) => ({ id })),
+				["a", "b", "c"].flatMap((source) => ["x", "y", "z"].map((target) => ({ source, target }))),
+				{ planar: { kind: "planar" } }
+			);
+			expect(validatePlanar(graph).valid).toBe(false);
 		});
 
 		it("should return invalid when too many edges for planar graph", () => {
@@ -253,8 +262,7 @@ describe("validatePlanar", () => {
 			);
 			const result = validatePlanar(graph);
 			expect(result.valid).toBe(false);
-			expect(result.actual).toBe("too_many_edges");
-			expect(result.message).toContain("3n-6");
+			expect(result.actual).toBe("nonplanar");
 		});
 
 		it("should handle empty graph", () => {

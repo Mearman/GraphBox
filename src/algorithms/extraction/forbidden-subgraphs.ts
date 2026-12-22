@@ -428,14 +428,7 @@ export const SUBGRAPH_PATTERNS = {
 	K5: completePattern(5),
 
 	/**
-	 * Bull graph
-	 * Triangle with two pendant vertices
-	 *
-	 *     2
-	 *     |
-	 * 0 - 1 - 3
-	 *     |
-	 *     4
+	 * Bull: a triangle with pendants on two of its vertices
 	 */
 	bull: {
 		name: "bull",
@@ -443,22 +436,14 @@ export const SUBGRAPH_PATTERNS = {
 		edges: [
 			[0, 1],
 			[1, 2],
-			[1, 3],
+			[2, 0],
+			[0, 3],
 			[1, 4],
-			[2, 3],
 		],
 	} as SubgraphPattern,
 
 	/**
-	 * Gem graph
-	 * P4 with a universal vertex
-	 *
-	 *     2
-	 *     |
-	 * 0 - 1 - 3
-	 *     |
-	 *     4
-	 * plus all edges from vertex 1
+	 * Gem: a path on four vertices plus a vertex adjacent to all of them
 	 */
 	gem: {
 		name: "gem",
@@ -466,44 +451,32 @@ export const SUBGRAPH_PATTERNS = {
 		edges: [
 			[0, 1],
 			[1, 2],
-			[1, 3],
-			[1, 4],
 			[2, 3],
-			[2, 4],
-			[3, 4],
+			[4, 0],
+			[4, 1],
+			[4, 2],
+			[4, 3],
 		],
 	} as SubgraphPattern,
 
 	/**
-	 * Net graph
-	 * Triangle with three pendant vertices
-	 *
-	 *       2
-	 *      /|\
-	 *     3 0 4
-	 *      \|/
-	 *       1
+	 * Net: a triangle with a pendant on each vertex
 	 */
 	net: {
 		name: "net",
 		size: 6,
 		edges: [
 			[0, 1],
-			[0, 2],
-			[0, 3],
 			[1, 2],
-			[2, 4],
+			[2, 0],
+			[0, 3],
+			[1, 4],
 			[2, 5],
 		],
 	} as SubgraphPattern,
 
 	/**
-	 * House graph
-	 * P5 with a chord forming a "roof"
-	 *
-	 *   2 - 3
-	 *   |   |
-	 * 0 - 1 - 4
+	 * House: a 4-cycle with a further vertex adjacent to two adjacent corners
 	 */
 	house: {
 		name: "house",
@@ -512,8 +485,9 @@ export const SUBGRAPH_PATTERNS = {
 			[0, 1],
 			[1, 2],
 			[2, 3],
+			[3, 0],
+			[0, 4],
 			[1, 4],
-			[3, 4],
 		],
 	} as SubgraphPattern,
 
@@ -600,24 +574,18 @@ export const SUBGRAPH_PATTERNS = {
 	} as SubgraphPattern,
 
 	/**
-	 * Dart graph
-	 * Triangle with a path attached
-	 *
-	 *   1---2
-	 *   |\ /
-	 *   | 0
-	 *   |/
-	 *   3
+	 * Dart: a diamond with a pendant on one of its degree-three vertices
 	 */
 	dart: {
 		name: "dart",
-		size: 4,
+		size: 5,
 		edges: [
 			[0, 1],
 			[0, 2],
 			[0, 3],
 			[1, 2],
 			[1, 3],
+			[0, 4],
 		],
 	} as SubgraphPattern,
 
@@ -639,8 +607,7 @@ export const SUBGRAPH_PATTERNS = {
 	} as SubgraphPattern,
 
 	/**
-	 * Banner graph
-	 * Triangle with a path of length 2 attached
+	 * Banner: a 4-cycle with a pendant
 	 */
 	banner: {
 		name: "banner",
@@ -648,9 +615,9 @@ export const SUBGRAPH_PATTERNS = {
 		edges: [
 			[0, 1],
 			[1, 2],
-			[1, 3],
 			[2, 3],
-			[3, 4],
+			[3, 0],
+			[0, 4],
 		],
 	} as SubgraphPattern,
 

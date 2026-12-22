@@ -57,15 +57,15 @@ describe("validateModular", () => {
 		expect(result.actual).toBe("modular");
 	});
 
-	it("should skip validation for large graphs (n > 10)", () => {
+	it("should decide large graphs rather than assume them", () => {
 		const nodes = [];
 		for (let index = 0; index < 15; index++) {
 			nodes.push({ id: `N${index}` });
 		}
 		const graph = makeTestGraph(nodes, [], { modular: { kind: "modular" } });
 		const result = validateModular(graph);
-		expect(result.valid).toBe(true);
-		expect(result.actual).toBe("modular");
+		expect(result.valid).toBe(false);
+		expect(result.actual).toBe("not_modular");
 	});
 
 	it("should validate modular graph (P2 - path of 2 nodes)", () => {
@@ -126,7 +126,7 @@ describe("validatePtolemaic", () => {
 		expect(result.actual).toBe("ptolemaic");
 	});
 
-	it("should skip validation for large graphs (n > 10)", () => {
+	it("should decide large graphs rather than assume them", () => {
 		const nodes = [];
 		for (let index = 0; index < 15; index++) {
 			nodes.push({ id: `N${index}` });
@@ -188,7 +188,7 @@ describe("validateQuasiLine", () => {
 		expect(result.actual).toBe("quasi_line");
 	});
 
-	it("should skip validation for large graphs (n > 10)", () => {
+	it("should decide large graphs rather than assume them", () => {
 		const nodes = [];
 		for (let index = 0; index < 15; index++) {
 			nodes.push({ id: `N${index}` });
@@ -215,7 +215,7 @@ describe("validateQuasiLine", () => {
 		expect(result.actual).toBe("quasi_line");
 	});
 
-	it("should validate quasi-line graph (complete bipartite K2,3)", () => {
+	it("should reject complete bipartite K2,3, where one neighbourhood needs three cliques", () => {
 		const graph = makeTestGraph(
 			[{ id: "A" }, { id: "B" }, { id: "C" }, { id: "D" }, { id: "E" }],
 			[
@@ -229,8 +229,8 @@ describe("validateQuasiLine", () => {
 			{ quasiLine: { kind: "quasi_line" } }
 		);
 		const result = validateQuasiLine(graph);
-		expect(result.valid).toBe(true);
-		expect(result.actual).toBe("quasi_line");
+		expect(result.valid).toBe(false);
+		expect(result.actual).toBe("not_quasi_line");
 	});
 
 	it("should validate quasi-line graph", () => {

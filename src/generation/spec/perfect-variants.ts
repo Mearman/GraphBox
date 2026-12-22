@@ -18,6 +18,6 @@ export type Modular = { kind: "modular" } | { kind: "not_modular" } | { kind: "u
 export type Ptolemaic = { kind: "ptolemaic" } | { kind: "not_ptolemaic" } | { kind: "unconstrained" };
 
 /**
- * No induced gem, no co-gem
+ * Every neighbourhood is covered by two cliques
  */
 export type QuasiLine = { kind: "quasi_line" } | { kind: "not_quasi_line" } | { kind: "unconstrained" };

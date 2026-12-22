@@ -1,4 +1,6 @@
+import { computePlanar } from "../analyzer/geometric.js";
 import type { TestGraph } from "../generation/generators/types"
+import { validateByAnalysis } from "./analysis-result.js";
 import type { PropertyValidationResult } from "./types";
 
 // ============================================================================
@@ -84,52 +86,5 @@ export const validateUnitDisk = (graph: TestGraph): PropertyValidationResult => 
  * Planar graphs can be drawn in the plane without edge crossings.
  * @param graph
  */
-export const validatePlanar = (graph: TestGraph): PropertyValidationResult => {
-	const { spec, nodes, edges } = graph;
-
-	if (spec.planar?.kind !== "planar") {
-		return {
-			property: "planar",
-			expected: spec.planar?.kind ?? "unconstrained",
-			actual: spec.planar?.kind ?? "unconstrained",
-			valid: true,
-		};
-	}
-
-	const n = nodes.length;
-
-	if (n < 4) {
-		// All graphs with < 4 vertices are planar
-		return {
-			property: "planar",
-			expected: "planar",
-			actual: "planar",
-			valid: true,
-		};
-	}
-
-	// Use Euler's formula: For planar graphs, m ≤ 3n - 6
-	const maxEdges = 3 * n - 6;
-
-	if (edges.length > maxEdges) {
-		return {
-			property: "planar",
-			expected: "planar",
-			actual: "too_many_edges",
-			valid: false,
-			message: `Planar graphs require m ≤ 3n-6, got m=${edges.length}, 3n-6=${maxEdges}`,
-		};
-	}
-
-	// Check for Kuratowski subgraphs (K5 or K3,3 subdivisions) - simplified check
-	// Full planarity testing is NP-complete for large graphs
-	// For now, just verify the edge count constraint
-
-	return {
-		property: "planar",
-		expected: "planar",
-		actual: "planar",
-		valid: true,
-		message: "Planarity verified via Euler's formula constraint",
-	};
-};
+export const validatePlanar = (graph: TestGraph): PropertyValidationResult =>
+	validateByAnalysis("planar", graph, graph.spec.planar?.kind, computePlanar);
