@@ -1,3 +1,13 @@
+## [1.5.1](https://github.com/Mearman/GraphBox/compare/v1.5.0...v1.5.1) (2026-12-22)
+
+### Bug Fixes
+
+* **traversal:** expand the most salient node first ([7b500d4](https://github.com/Mearman/GraphBox/commit/7b500d4401eabc343809c9d8b461429822250e87)), closes [#53](https://github.com/Mearman/GraphBox/issues/53)
+
+### Tests
+
+* **traversal:** expect the most salient node of a frontier first ([57af316](https://github.com/Mearman/GraphBox/commit/57af3166d50139b3f69ebde3343ee3d36f46cd4b)), closes [#53](https://github.com/Mearman/GraphBox/issues/53)
+
 ## [1.5.0](https://github.com/Mearman/GraphBox/compare/v1.4.8...v1.5.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
