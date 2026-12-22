@@ -14,7 +14,7 @@ import { loadBenchmarkByIdFromUrl } from "@graph/evaluation/fixtures/index.js";
 import { pageRankSumRanking } from "@graph/experiments/baselines/pagerank-sum-ranking.js";
 import { describe, expect, it } from "vitest";
 
-describe("PageRank Sum Ranking Baseline", { timeout: 60_000 }, () => {
+describe("PageRank Sum Ranking Baseline", () => {
 	const testCases = [
 		{ datasetId: "karate", source: "1", target: "34", name: "Karate Club" },
 		{ datasetId: "lesmis", source: "Myriel", target: "Marius", name: "Les Misérables" },

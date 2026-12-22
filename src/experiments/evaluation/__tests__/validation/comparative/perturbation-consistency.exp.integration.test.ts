@@ -96,7 +96,7 @@ describe("Thesis Validation: Perturbed Graph Robustness", () => {
 	});
 
 	// Note: This test is memory-intensive and runs sequentially with extended timeout.
-	it.sequential("should show consistent method ranking across perturbations", { timeout: 120_000 }, async () => {
+	it.sequential("should show consistent method ranking across perturbations", async () => {
 		const benchmark = await loadBenchmarkByIdFromUrl("lesmis");
 		const originalEdges = benchmark.graph.getAllEdges();
 

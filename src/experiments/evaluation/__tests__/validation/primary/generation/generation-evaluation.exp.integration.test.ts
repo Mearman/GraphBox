@@ -21,7 +21,7 @@ const SYNTHETIC_CLASSES = [
 	"watts-strogatz",
 ] as const;
 
-describe("Generation Evaluation", { timeout: 60_000 }, () => {
+describe("Generation Evaluation", () => {
 	it("should generate graphs accepted above random baseline", async () => {
 		const result = await runGenerationEvaluation({
 			graphsPerClass: 15,

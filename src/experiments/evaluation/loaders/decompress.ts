@@ -140,8 +140,13 @@ const FETCH_ATTEMPTS = 3;
  */
 const FETCH_TIMEOUT_MS = 120_000;
 
-/** Backoff before the first retry; doubles on each subsequent retry. */
+/** Backoff before the first retry; grows linearly with each further retry. */
 const FETCH_RETRY_DELAY_MS = 2000;
+
+/**
+ * The longest one download can take before the loader gives up: every attempt timing out, plus the backoffs between them. A test that may download a dataset needs at least this long, or it fails before the retries have run.
+ */
+export const DATASET_FETCH_BUDGET_MS = FETCH_ATTEMPTS * FETCH_TIMEOUT_MS + (FETCH_RETRY_DELAY_MS * (FETCH_ATTEMPTS * (FETCH_ATTEMPTS - 1))) / 2;
 
 /**
  * A fetch failure that is deterministic on the server side (HTTP 4xx) — retrying cannot help, so it propagates immediately rather than burning the remaining attempts.

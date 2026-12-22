@@ -44,7 +44,7 @@ interface MethodResult {
 	pathSignatures: string[];
 }
 
-describe("Ranking Baseline Comparison", { timeout: 60_000 }, () => {
+describe("Ranking Baseline Comparison", () => {
 	it("should outperform baselines on mean MI across benchmark graphs", async () => {
 		const benchmark = await loadBenchmarkByIdFromUrl("karate");
 		const graph = benchmark.graph;

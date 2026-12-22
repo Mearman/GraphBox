@@ -31,7 +31,7 @@ interface MethodResult {
 	pathsFound: number;
 }
 
-describe("Baseline Comparison: MI vs Established Methods", { timeout: 120_000 }, () => {
+describe("Baseline Comparison: MI vs Established Methods", () => {
 	const datasets = [
 		{ id: "karate", name: "Karate Club", source: "1", target: "34", maxPaths: 15 },
 		{ id: "lesmis", name: "Les Misérables", source: "Myriel", target: "Marius", maxPaths: 18 },
@@ -213,5 +213,5 @@ describe("Baseline Comparison: MI vs Established Methods", { timeout: 120_000 },
 		// Our method should significantly outperform established baselines on dense graphs
 		expect(idfMetrics.meanMI).toBeGreaterThan(betweennessMetrics.meanMI);
 		expect(idfMetrics.meanMI).toBeGreaterThan(pagerankMetrics.meanMI);
-	}, 300_000);
+	});
 });

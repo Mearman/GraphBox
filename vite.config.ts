@@ -2,9 +2,15 @@ import { configDefaults, defineConfig } from "vitest/config";
 import dts from "vite-plugin-dts";
 import tsconfigPaths from "vite-tsconfig-paths";
 import pkg from "./package.json";
+import { DATASET_FETCH_BUDGET_MS } from "./src/experiments/evaluation/loaders/decompress";
 
 const isCliBuild = process.env.BUILD_TARGET === "cli";
 const isCI = process.env.CI === "true";
+
+// Time a test is allowed for its own work, on top of any dataset download it has to make
+const TEST_WORK_MS = 30_000;
+// Experiment and integration tests download datasets the CI cache does not hold, so their limit covers the loader's whole retry budget
+const DOWNLOADING_TEST_TIMEOUT_MS = DATASET_FETCH_BUDGET_MS + TEST_WORK_MS;
 
 // linqs-data.soe.ucsc.edu (the Cora and CiteSeer host) has sent the wrong intermediate since its certificate was reissued on 2026-11-13: the chain carries InCommon RSA Server CA 2, but the leaf is issued by SSL.com TLS Issuing RSA CA R1. Node does not fetch missing intermediates (unlike curl and browsers), so every fetch fails with UNABLE_TO_VERIFY_LEAF_SIGNATURE. The correct intermediate, which chains to a root Node already trusts, is committed and added to the trust store here, before vitest starts its workers, because Node reads NODE_EXTRA_CA_CERTS only at process start. Remove this once the host serves the right chain.
 if (process.env.VITEST && process.env.NODE_EXTRA_CA_CERTS === undefined) {
@@ -106,7 +112,7 @@ export default defineConfig({
 				test: {
 					name: "exp",
 					include: ["src/**/*.exp.*.test.ts"],
-					testTimeout: 30_000,
+					testTimeout: DOWNLOADING_TEST_TIMEOUT_MS,
 				},
 			},
 			{
@@ -116,7 +122,7 @@ export default defineConfig({
 					include: ["src/**/*.unit.test.ts", "src/**/*.integration.test.ts"],
 					// `*.exp.integration.test.ts` also matches the include above, so without this exclude every experiment test file ran twice, once per project, which doubled the cost of the slowest shard.
 					exclude: [...configDefaults.exclude, "src/**/*.exp.*.test.ts"],
-					testTimeout: 30_000,
+					testTimeout: DOWNLOADING_TEST_TIMEOUT_MS,
 				},
 			},
 		],
