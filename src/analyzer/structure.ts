@@ -8,6 +8,7 @@ import type {
 	AnalyzerGraph
 } from "./types";
 import {
+	countSelfLoopsBinary,
 	edgeKeyBinary,
 	hasAnyDirectedEdges,
 	hasAnyUndirectedEdges,
@@ -15,9 +16,10 @@ import {
 } from "./types";
 
 export const computeCompleteness = (g: AnalyzerGraph): { kind: "incomplete" } | { kind: "complete" } => {
-	// Only meaningful for simple graphs (binary, no multi-edges) when checking complete vs incomplete.
+	// Only a simple graph (binary, no self-loops, no repeated edges) can be complete.
 	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isBinary) return { kind: "incomplete" };
+	const keys = new Set(g.edges.map(e => edgeKeyBinary(e.endpoints[0], e.endpoints[1], e.directed)));
+	if (!isBinary || countSelfLoopsBinary(g) > 0 || keys.size !== g.edges.length) return { kind: "incomplete" };
 
 	// Define completeness by presence of all possible edges in the observed directionality.
 	const dir = computeDirectionality(g);
@@ -48,16 +50,16 @@ export const computeCompleteness = (g: AnalyzerGraph): { kind: "incomplete" } | 
 };
 
 export const computePartiteness = (g: AnalyzerGraph): { kind: "unrestricted" } | { kind: "bipartite" } => {
-	// We only compute bipartite for undirected binary graphs.
-	const isUndirectedBinary = g.edges.every(e => !e.directed && e.endpoints.length === 2);
-	if (!isUndirectedBinary) return { kind: "unrestricted" };
+	// Direction does not affect whether the vertices split into two independent sets; hyperedges are not handled.
+	const isBinary = g.edges.every(e => e.endpoints.length === 2);
+	if (!isBinary) return { kind: "unrestricted" };
 
-	return isBipartiteUndirectedBinary(g) ? { kind: "bipartite" } : { kind: "unrestricted" };
+	const undirected = { vertices: g.vertices, edges: g.edges.map(e => ({ ...e, directed: false })) };
+	return isBipartiteUndirectedBinary(undirected) ? { kind: "bipartite" } : { kind: "unrestricted" };
 };
 
 export const computeDensity = (g: AnalyzerGraph): { kind: "unconstrained" } | { kind: "sparse" } | { kind: "dense" } => {
-	// Simple heuristic on undirected binary graphs:
-	// density = m / (n*(n-1)/2). Call sparse if <= 0.1, dense if >= 0.9.
+	// Undirected binary graphs only: density = m / (n*(n-1)/2), sparse if <= 0.1, dense if >= 0.9.
 	const isUndirectedBinary = g.edges.every(e => !e.directed && e.endpoints.length === 2);
 	if (!isUndirectedBinary) return { kind: "unconstrained" };
 	const n = g.vertices.length;

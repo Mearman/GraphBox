@@ -224,7 +224,7 @@ describe("computePartiteness", () => {
 		expect(result).toEqual({ kind: "unrestricted" });
 	});
 
-	it("returns unrestricted for directed graphs", () => {
+	it("ignores direction", () => {
 		const directedPath: AnalyzerGraph = {
 			vertices: [{ id: "a" }, { id: "b" }, { id: "c" }],
 			edges: [
@@ -233,13 +233,13 @@ describe("computePartiteness", () => {
 			],
 		};
 		const result = computePartiteness(directedPath);
-		expect(result).toEqual({ kind: "unrestricted" });
+		expect(result).toEqual({ kind: "bipartite" });
 	});
 
-	it("returns unrestricted for mixed graphs", () => {
+	it("judges mixed graphs by their underlying graph", () => {
 		const result = computePartiteness(mixedGraph);
-		expect(result).toEqual({ kind: "unrestricted" });
-	});
+		expect(result).toEqual({ kind: "bipartite" });
+	});;
 
 	it("returns unrestricted for hypergraphs", () => {
 		const result = computePartiteness(hyperEdgeGraph);

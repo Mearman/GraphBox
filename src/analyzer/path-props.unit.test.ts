@@ -173,9 +173,9 @@ describe("computeTraceable", () => {
 		expect(result).toEqual({ kind: "non_traceable" });
 	});
 
-	it("returns non_traceable for single vertex (needs at least 2)", () => {
+	it("returns traceable for a single vertex, a path on its own", () => {
 		const result = computeTraceable(singleVertex);
-		expect(result).toEqual({ kind: "non_traceable" });
+		expect(result).toEqual({ kind: "traceable" });
 	});
 
 	it("returns traceable for two connected vertices", () => {

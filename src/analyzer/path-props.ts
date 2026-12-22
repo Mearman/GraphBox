@@ -25,7 +25,8 @@ import {
 export const computeHamiltonian = (g: AnalyzerGraph): { kind: "hamiltonian" } | { kind: "non_hamiltonian" } | { kind: "unconstrained" } => {
 	// Only for small undirected/directed binary graphs due to NP-completeness
 	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isBinary) return { kind: "unconstrained" };
+	// The search follows undirected edges only, so it can say nothing about a graph whose edges are all directed.
+	if (!isBinary || (g.edges.length > 0 && g.edges.every(e => e.directed))) return { kind: "unconstrained" };
 
 	if (g.vertices.length > 10) return { kind: "unconstrained" }; // Too expensive
 
@@ -93,11 +94,11 @@ export const computeTraceable = (g: AnalyzerGraph): { kind: "traceable" } | { ki
 		return { kind: "traceable" }; // Hamiltonian cycle implies Hamiltonian path
 	}
 
-	if (g.vertices.length > 10) return { kind: "unconstrained" };
+	if (g.vertices.length > 10 || hamiltonian.kind === "unconstrained") return { kind: "unconstrained" };
 
 	const adj = buildAdjUndirectedBinary(g);
 	const n = g.vertices.length;
-	if (n < 2) return { kind: "non_traceable" };
+	if (n === 0) return { kind: "non_traceable" };
 
 	// Backtracking search for Hamiltonian path
 	const visited = new Set<AnalyzerVertexId>();

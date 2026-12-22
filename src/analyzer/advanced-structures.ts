@@ -7,278 +7,79 @@
  * and special bipartite properties (complete bipartite).
  */
 
-import { computePartiteness } from "./structure";
+import {
+	asSimpleGraph,
+	completeBipartiteParts,
+	isClawFreeGraph,
+	isCographGraph,
+	isLineGraphGraph,
+	isPerfectGraph,
+	isSelfComplementaryGraph,
+	isSplitGraph,
+	isThresholdGraph,
+	isVertexTransitiveGraph,
+	type SimpleGraph,
+	stronglyRegularParameters
+} from "./recognition";
 import type {
-	AnalyzerGraph,
-	AnalyzerVertexId
+	AnalyzerGraph
 } from "./types";
 import {
-	buildAdjUndirectedBinary,
-	degreesUndirectedBinary,
-	isChordalUndirectedBinary
+	countSelfLoopsBinary,
+	degreesUndirectedBinary
 } from "./types";
+
+type Undecided = { kind: "unconstrained" };
+
 /**
- * Compute perfect graph property.
- * Perfect graphs have no odd holes or odd anti-holes.
- * @param g
+ * Classify a simple undirected graph; anything else, or an undecided answer, is unconstrained.
+ * @param g - Graph to classify
+ * @param decide - Recognition, `undefined` when undecided
+ * @param yes - Kind reported for members
+ * @param no - Kind reported for non-members
  */
-export const computePerfect = (g: AnalyzerGraph): { kind: "perfect" } | { kind: "imperfect" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	// Check if chordal (all chordal graphs are perfect)
-	if (isChordalUndirectedBinary(g)) return { kind: "perfect" };
-
-	// Check if bipartite complement (also perfect)
-	// Build complement graph
-	const vertices = g.vertices.map(v => v.id);
-	const adj = buildAdjUndirectedBinary(g);
-	const complementAdj: Record<AnalyzerVertexId, AnalyzerVertexId[]> = {};
-
-	for (const v of vertices) {
-		complementAdj[v] = [];
-	}
-
-	for (const u of vertices) {
-		for (const v of vertices) {
-			if (u === v) continue;
-			const hasEdge = (adj[u] ?? []).includes(v);
-			if (!hasEdge) {
-				complementAdj[u].push(v);
-			}
-		}
-	}
-
-	// Check if complement is chordal
-	const gComplement: AnalyzerGraph = {
-		vertices: g.vertices,
-		edges: [],
-	};
-
-	for (const u of vertices) {
-		for (const v of complementAdj[u]) {
-			if (u < v) { // Avoid duplicates
-				gComplement.edges.push({
-					id: `e_${u}_${v}`,
-					endpoints: [u, v],
-					directed: false,
-				});
-			}
-		}
-	}
-
-	if (isChordalUndirectedBinary(gComplement)) return { kind: "perfect" };
-
-	return { kind: "imperfect" };
+const classify = <Y extends string, N extends string>(g: AnalyzerGraph, decide: (graph: SimpleGraph) => boolean | undefined, yes: Y, no: N): { kind: Y } | { kind: N } | Undecided => {
+	const graph = asSimpleGraph(g);
+	const member = graph && decide(graph);
+	if (member === undefined) return { kind: "unconstrained" };
+	return member ? { kind: yes } : { kind: no };
 };
 
 /**
- * Compute split graph property (partition into clique + independent set).
+ * Perfect graph property. Unconstrained for graphs above the exact search limit that are in no known perfect class.
  * @param g
  */
-export const computeSplit = (g: AnalyzerGraph): { kind: "split" } | { kind: "non_split" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	// Split graphs are both chordal and their complements are chordal
-	if (isChordalUndirectedBinary(g)) {
-		// Check if complement is chordal
-		const vertices = g.vertices.map(v => v.id);
-		const adj = buildAdjUndirectedBinary(g);
-		const complementAdj: Record<AnalyzerVertexId, AnalyzerVertexId[]> = {};
-
-		for (const v of vertices) {
-			complementAdj[v] = [];
-		}
-
-		for (const u of vertices) {
-			for (const v of vertices) {
-				if (u === v) continue;
-				const hasEdge = (adj[u] ?? []).includes(v);
-				if (!hasEdge) {
-					complementAdj[u].push(v);
-				}
-			}
-		}
-
-		const gComplement: AnalyzerGraph = {
-			vertices: g.vertices,
-			edges: [],
-		};
-
-		for (const u of vertices) {
-			for (const v of complementAdj[u]) {
-				if (u < v) {
-					gComplement.edges.push({
-						id: `e_${u}_${v}`,
-						endpoints: [u, v],
-						directed: false,
-					});
-				}
-			}
-		}
-
-		if (isChordalUndirectedBinary(gComplement)) {
-			return { kind: "split" };
-		}
-	}
-
-	return { kind: "non_split" };
-};
+export const computePerfect = (g: AnalyzerGraph) => classify(g, isPerfectGraph, "perfect", "imperfect");
 
 /**
- * Compute cograph property (P4-free graph).
+ * Split graph property (partition into clique + independent set).
  * @param g
  */
-export const computeCograph = (g: AnalyzerGraph): { kind: "cograph" } | { kind: "non_cograph" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	// Check for induced P4 (path on 4 vertices)
-	const vertices = g.vertices.map(v => v.id);
-	if (vertices.length < 4) return { kind: "cograph" }; // Can't have P4
-
-	const adj = buildAdjUndirectedBinary(g);
-
-	// Check all 4-vertex combinations for P4
-	for (let index = 0; index < vertices.length; index++) {
-		for (let index_ = index + 1; index_ < vertices.length; index_++) {
-			for (let k = index_ + 1; k < vertices.length; k++) {
-				for (let l = k + 1; l < vertices.length; l++) {
-					const subset = [vertices[index], vertices[index_], vertices[k], vertices[l]];
-
-					// Build induced subgraph
-					const subAdj: Record<string, string[]> = {};
-					for (const v of subset) {
-						subAdj[v] = [];
-						const neighbors = adj[v] ?? [];
-						for (const nb of neighbors) {
-							if (subset.includes(nb)) {
-								subAdj[v].push(nb);
-							}
-						}
-					}
-
-					// Check if this is a P4: a-b-c-d with edges (a,b), (b,c), (c,d) only
-					const a = subset[0], b = subset[1], c = subset[2], d = subset[3];
-
-					const hasAB = subAdj[a].includes(b);
-					const hasBC = subAdj[b].includes(c);
-					const hasCD = subAdj[c].includes(d);
-					const hasAC = subAdj[a].includes(c);
-					const hasBD = subAdj[b].includes(d);
-					const hasAD = subAdj[a].includes(d);
-
-					if (hasAB && hasBC && hasCD && !hasAC && !hasAD && !hasBD) {
-						return { kind: "non_cograph" }; // Found induced P4
-					}
-				}
-			}
-		}
-	}
-
-	return { kind: "cograph" };
-};
+export const computeSplit = (g: AnalyzerGraph) => classify(g, isSplitGraph, "split", "non_split");
 
 /**
- * Compute threshold graph property (split + cograph).
+ * Cograph property (no induced path on four vertices).
  * @param g
  */
-export const computeThreshold = (g: AnalyzerGraph): { kind: "threshold" } | { kind: "non_threshold" } | { kind: "unconstrained" } => {
-	// Threshold graphs are both split and cograph
-	const split = computeSplit(g);
-	const cograph = computeCograph(g);
-
-	if (split.kind === "unconstrained" || cograph.kind === "unconstrained") {
-		return { kind: "unconstrained" };
-	}
-
-	return split.kind === "split" && cograph.kind === "cograph"
-		? { kind: "threshold" }
-		: { kind: "non_threshold" };
-};
+export const computeCograph = (g: AnalyzerGraph) => classify(g, isCographGraph, "cograph", "non_cograph");
 
 /**
- * Compute line graph property.
+ * Threshold graph property (split and cograph).
  * @param g
  */
-export const computeLine = (g: AnalyzerGraph): { kind: "line_graph" } | { kind: "non_line_graph" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	// Line graphs are claw-free
-	const clawFree = computeClawFree(g);
-	if (clawFree.kind === "unconstrained") return { kind: "unconstrained" };
-
-	// Simple heuristic: check if degree sequence is plausible for line graph
-	const deg = degreesUndirectedBinary(g);
-
-	// Line graphs have specific degree sequence properties
-	// (This is a simplified check - full recognition requires checking 9 forbidden subgraphs)
-	const avgDegree = deg.reduce((a, b) => a + b, 0) / deg.length;
-	const maxDegree = Math.max(...deg);
-
-	// Rough heuristic: line graphs usually have maxDegree <= avgDegree * 2
-	if (maxDegree > avgDegree * 3) return { kind: "non_line_graph" };
-
-	return { kind: "line_graph" };
-};
+export const computeThreshold = (g: AnalyzerGraph) => classify(g, isThresholdGraph, "threshold", "non_threshold");
 
 /**
- * Compute claw-free property (no K1,3 induced subgraph).
+ * Line graph property.
  * @param g
  */
-export const computeClawFree = (g: AnalyzerGraph): { kind: "claw_free" } | { kind: "has_claw" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
+export const computeLine = (g: AnalyzerGraph) => classify(g, isLineGraphGraph, "line_graph", "non_line_graph");
 
-	if (g.vertices.length < 4) return { kind: "claw_free" }; // Can't have K1,3
-
-	const adj = buildAdjUndirectedBinary(g);
-	const vertices = g.vertices.map(v => v.id);
-
-	// Check for claw (K1,3): center vertex with 3 degree-1 neighbors, no edges between leaves
-	for (const center of vertices) {
-		const neighbors = adj[center] ?? [];
-		if (neighbors.length < 3) continue;
-
-		// Check all combinations of 3 neighbors
-		for (let index = 0; index < neighbors.length; index++) {
-			for (let index_ = index + 1; index_ < neighbors.length; index_++) {
-				for (let k = index_ + 1; k < neighbors.length; k++) {
-					const n1 = neighbors[index];
-					const n2 = neighbors[index_];
-					const n3 = neighbors[k];
-
-					// Check if these 3 have degree 1 and are not connected to each other
-					const deg1 = (adj[n1] ?? []).length;
-					const deg2 = (adj[n2] ?? []).length;
-					const deg3 = (adj[n3] ?? []).length;
-
-					const connected12 = (adj[n1] ?? []).includes(n2);
-					const connected13 = (adj[n1] ?? []).includes(n3);
-					const connected23 = (adj[n2] ?? []).includes(n3);
-
-					if (deg1 === 1 && deg2 === 1 && deg3 === 1 && !connected12 && !connected13 && !connected23) {
-						return { kind: "has_claw" };
-					}
-				}
-			}
-		}
-	}
-
-	return { kind: "claw_free" };
-};
+/**
+ * Claw-free property (no induced K1,3).
+ * @param g
+ */
+export const computeClawFree = (g: AnalyzerGraph) => classify(g, isClawFreeGraph, "claw_free", "has_claw");
 
 // ============================================================================
 // REGULARITY PROPERTIES
@@ -292,7 +93,7 @@ export const computeCubic = (g: AnalyzerGraph): { kind: "cubic" } | { kind: "non
 	// Only valid for undirected binary graphs
 	const isUndirected = g.edges.every(e => !e.directed);
 	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
+	if (!isUndirected || !isBinary || countSelfLoopsBinary(g) > 0) return { kind: "unconstrained" };
 
 	const deg = degreesUndirectedBinary(g);
 	const allDegree3 = deg.length > 0 && deg.every(d => d === 3);
@@ -307,7 +108,7 @@ export const computeCubic = (g: AnalyzerGraph): { kind: "cubic" } | { kind: "non
  */
 export const computeSpecificRegular = (g: AnalyzerGraph, k: number): { kind: "k_regular"; k: number } | { kind: "not_k_regular" } | { kind: "unconstrained" } => {
 	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isBinary) return { kind: "unconstrained" };
+	if (!isBinary || countSelfLoopsBinary(g) > 0) return { kind: "unconstrained" };
 
 	const deg = degreesUndirectedBinary(g);
 	const allDegreeK = deg.length > 0 && deg.every(d => d === k);
@@ -321,7 +122,7 @@ export const computeSpecificRegular = (g: AnalyzerGraph, k: number): { kind: "k_
  */
 export const computeAutoRegular = (g: AnalyzerGraph): { kind: "k_regular"; k: number } | { kind: "not_k_regular" } | { kind: "unconstrained" } => {
 	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isBinary) return { kind: "unconstrained" };
+	if (!isBinary || countSelfLoopsBinary(g) > 0) return { kind: "unconstrained" };
 
 	const deg = degreesUndirectedBinary(g);
 
@@ -332,76 +133,14 @@ export const computeAutoRegular = (g: AnalyzerGraph): { kind: "k_regular"; k: nu
 };
 
 /**
- * Compute strongly regular graph property.
- * Strongly regular: (n, k, λ, μ) where every vertex has degree k,
- * adjacent vertices have λ common neighbors, non-adjacent have μ common neighbors.
+ * Strongly regular (n, k, lambda, mu): k-regular, adjacent pairs share lambda neighbours and non-adjacent pairs mu. Complete and edgeless graphs are excluded.
  * @param g
  */
 export const computeStronglyRegular = (g: AnalyzerGraph): { kind: "strongly_regular"; k: number; lambda: number; mu: number } | { kind: "not_strongly_regular" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	const deg = degreesUndirectedBinary(g);
-
-	// Check if regular
-	const allSame = deg.length > 0 && deg.every(d => d === deg[0]);
-	if (!allSame) return { kind: "not_strongly_regular" };
-
-	const k = deg[0];
-	const adj = buildAdjUndirectedBinary(g);
-	const vertices = g.vertices.map(v => v.id);
-
-	// Check λ (common neighbors of adjacent pairs)
-	let lambda = -1;
-	let lambdaConsistent = true;
-
-	for (let index = 0; index < vertices.length && lambdaConsistent; index++) {
-		for (let index_ = index + 1; index_ < vertices.length; index_++) {
-			const u = vertices[index];
-			const v = vertices[index_];
-
-			if ((adj[u] ?? []).includes(v)) {
-				// Adjacent: count common neighbors
-				const neighborsU = new Set(adj[u]);
-				const common = (adj[v] ?? []).filter(n => neighborsU.has(n)).length;
-
-				if (lambda === -1) {
-					lambda = common;
-				} else if (lambda !== common) {
-					lambdaConsistent = false;
-				}
-			}
-		}
-	}
-
-	// Check μ (common neighbors of non-adjacent pairs)
-	let mu = -1;
-	let muConsistent = true;
-
-	for (let index = 0; index < vertices.length && muConsistent; index++) {
-		for (let index_ = index + 1; index_ < vertices.length; index_++) {
-			const u = vertices[index];
-			const v = vertices[index_];
-
-			if (!(adj[u] ?? []).includes(v)) {
-				// Non-adjacent: count common neighbors
-				const neighborsU = new Set(adj[u]);
-				const common = (adj[v] ?? []).filter(n => neighborsU.has(n)).length;
-
-				if (mu === -1) {
-					mu = common;
-				} else if (mu !== common) {
-					muConsistent = false;
-				}
-			}
-		}
-	}
-
-	return lambdaConsistent && muConsistent
-		? { kind: "strongly_regular", k, lambda, mu }
-		: { kind: "not_strongly_regular" };
+	const graph = asSimpleGraph(g);
+	if (!graph) return { kind: "unconstrained" };
+	const parameters = stronglyRegularParameters(graph);
+	return parameters ? { kind: "strongly_regular", ...parameters } : { kind: "not_strongly_regular" };
 };
 
 // ============================================================================
@@ -409,184 +148,28 @@ export const computeStronglyRegular = (g: AnalyzerGraph): { kind: "strongly_regu
 // ============================================================================
 
 /**
- * Compute self-complementary property (graph isomorphic to its complement).
- * GI-complete, so this is expensive.
+ * Self-complementary property (isomorphic to its complement). Unconstrained when too large to search.
  * @param g
  */
-export const computeSelfComplementary = (g: AnalyzerGraph): { kind: "self_complementary" } | { kind: "not_self_complementary" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	const n = g.vertices.length;
-	if (n === 0) return { kind: "self_complementary" }; // Empty graph
-
-	// Necessary condition: n ≡ 0 or 1 (mod 4)
-	if (n % 4 !== 0 && n % 4 !== 1) {
-		return { kind: "not_self_complementary" };
-	}
-
-	// Self-complementary graphs have exactly half the possible edges
-	const maxEdges = (n * (n - 1)) / 2;
-	if (g.edges.length !== maxEdges / 2) {
-		return { kind: "not_self_complementary" };
-	}
-
-	// Degree sequence must be self-complementary
-	const deg = degreesUndirectedBinary(g);
-	const complementDeg: number[] = deg.map(d => n - 1 - d);
-	complementDeg.sort((a, b) => a - b);
-
-	const sortedDeg = [...deg].sort((a, b) => a - b);
-
-	const degreeMatch = sortedDeg.length === complementDeg.length &&
-    sortedDeg.every((d, index) => d === complementDeg[index]);
-
-	if (!degreeMatch) return { kind: "not_self_complementary" };
-
-	// For small graphs, check isomorphism with complement
-	if (n <= 8) {
-		// Build complement graph
-		const vertices = g.vertices.map(v => v.id);
-		const adj = buildAdjUndirectedBinary(g);
-
-		const complementEdges: typeof g.edges = [];
-		for (let index = 0; index < vertices.length; index++) {
-			for (let index_ = index + 1; index_ < vertices.length; index_++) {
-				if (!(adj[vertices[index]] ?? []).includes(vertices[index_])) {
-					complementEdges.push({
-						id: `e_${index}_${index_}`,
-						endpoints: [vertices[index], vertices[index_]],
-						directed: false,
-					});
-				}
-			}
-		}
-
-		const gComplement: AnalyzerGraph = {
-			vertices: g.vertices,
-			edges: complementEdges,
-		};
-
-		// Check if same degree sequence and edge count (crude isomorphism check)
-		const deg2 = degreesUndirectedBinary(gComplement).sort((a, b) => a - b);
-		const sameStructure = deg2.every((d, index) => d === sortedDeg[index]);
-
-		return sameStructure ? { kind: "self_complementary" } : { kind: "not_self_complementary" };
-	}
-
-	return { kind: "unconstrained" }; // Too large for exhaustive check
-};
+export const computeSelfComplementary = (g: AnalyzerGraph) => classify(g, isSelfComplementaryGraph, "self_complementary", "not_self_complementary");
 
 /**
- * Compute vertex-transitive property.
- * GI-hard, so this is conservative.
+ * Vertex-transitive property. Unconstrained when too large to search.
  * @param g
  */
-export const computeVertexTransitive = (g: AnalyzerGraph): { kind: "vertex_transitive" } | { kind: "not_vertex_transitive" } | { kind: "unconstrained" } => {
-	// Only valid for undirected binary graphs
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isUndirected || !isBinary) return { kind: "unconstrained" };
-
-	const deg = degreesUndirectedBinary(g);
-
-	// Necessary condition: all vertices have same degree (regular)
-	const allSame = deg.every(d => d === deg[0]);
-	if (!allSame) return { kind: "not_vertex_transitive" };
-
-	// For small graphs, can check automorphism group
-	// For now, use heuristic: if regular and small, might be vertex-transitive
-	if (g.vertices.length <= 6) {
-		return { kind: "vertex_transitive" }; // Small regular graphs often symmetric
-	}
-
-	return { kind: "unconstrained" };
-};
+export const computeVertexTransitive = (g: AnalyzerGraph) => classify(g, isVertexTransitiveGraph, "vertex_transitive", "not_vertex_transitive");
 
 // ============================================================================
 // SPECIAL BIPARTITE PROPERTIES
 // ============================================================================
 
 /**
- * Compute complete bipartite property K_{m,n}.
- * @param g
- */
-
-/**
- * Compute complete bipartite property K_{m,n}.
+ * Complete bipartite property K_{m,n} with non-empty parts.
  * @param g
  */
 export const computeCompleteBipartite = (g: AnalyzerGraph): { kind: "complete_bipartite"; m: number; n: number } | { kind: "not_complete_bipartite" } | { kind: "unconstrained" } => {
-	// Must be bipartite first
-	const bipartite = computePartiteness(g);
-	if (bipartite.kind !== "bipartite") return { kind: "not_complete_bipartite" };
-
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-	if (!isBinary) return { kind: "unconstrained" };
-
-	// Find the bipartition
-	const adj = buildAdjUndirectedBinary(g);
-	const color = new Map<AnalyzerVertexId, 0 | 1>();
-
-	for (const v of g.vertices) {
-		if (color.has(v.id)) continue;
-		const queue: AnalyzerVertexId[] = [v.id];
-		color.set(v.id, 0);
-
-		while (queue.length > 0) {
-			const current = queue.shift();
-			if (!current) break;
-			const c = color.get(current);
-			if (c === undefined) break;
-
-			for (const nxt of adj[current] ?? []) {
-				if (!color.has(nxt)) {
-					color.set(nxt, (c ^ 1) as 0 | 1);
-					queue.push(nxt);
-				}
-			}
-		}
-	}
-
-	// Count vertices in each partition
-	let partition0 = 0;
-	let partition1 = 0;
-	for (const c of color.values()) {
-		if (c === 0) partition0++;
-		else partition1++;
-	}
-
-	// Check if all cross-partition edges exist
-	const partition0Verts = g.vertices.filter(v => color.get(v.id) === 0).map(v => v.id);
-	const partition1Verts = g.vertices.filter(v => color.get(v.id) === 1).map(v => v.id);
-
-	const expectedEdges = partition0 * partition1;
-
-	if (g.edges.length === expectedEdges) {
-		// Verify all edges are cross-partition
-		const adjSet = new Set<string>();
-		for (const e of g.edges) {
-			const [u, v] = e.endpoints;
-			adjSet.add(`${u}_${v}`);
-			adjSet.add(`${v}_${u}`);
-		}
-
-		let allCross = true;
-		for (const u of partition0Verts) {
-			for (const v of partition1Verts) {
-				if (!adjSet.has(`${u}_${v}`)) {
-					allCross = false;
-					break;
-				}
-			}
-		}
-
-		if (allCross) {
-			return { kind: "complete_bipartite", m: partition0, n: partition1 };
-		}
-	}
-
-	return { kind: "not_complete_bipartite" };
+	const graph = asSimpleGraph(g);
+	if (!graph) return { kind: "unconstrained" };
+	const parts = completeBipartiteParts(graph);
+	return parts ? { kind: "complete_bipartite", ...parts } : { kind: "not_complete_bipartite" };
 };
