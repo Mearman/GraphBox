@@ -14,7 +14,7 @@ import { loadBenchmarkByIdFromUrl } from "@graph/evaluation/fixtures/index.js";
 import { betweennessRanking } from "@graph/experiments/baselines/betweenness-ranking.js";
 import { describe, expect, it } from "vitest";
 
-describe("Betweenness Centrality Baseline", { timeout: 60_000 }, () => {
+describe("Betweenness Centrality Baseline", () => {
 	const testCases = [
 		{ datasetId: "karate", source: "1", target: "34", name: "Karate Club" },
 		{ datasetId: "lesmis", source: "Myriel", target: "Marius", name: "Les Misérables" },

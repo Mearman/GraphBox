@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { runClassificationEvaluation } from "../../../../classification/classification-evaluator.js";
 import { ALL_GRAPH_CLASSES } from "../../../../classification/graph-classifier.js";
 
-describe("Classification Evaluation", { timeout: 60_000 }, () => {
+describe("Classification Evaluation", () => {
 	it("should classify graph structures above random baseline", async () => {
 		const result = await runClassificationEvaluation({
 			trainPerClass: 30,

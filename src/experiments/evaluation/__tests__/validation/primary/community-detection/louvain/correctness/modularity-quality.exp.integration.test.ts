@@ -10,7 +10,7 @@ const BENCHMARKS = [
 ] as const;
 
 describe("Community Detection: Louvain - Modularity Quality", () => {
-	it("should achieve positive modularity across all benchmark graphs", { timeout: 60_000 }, async () => {
+	it("should achieve positive modularity across all benchmark graphs", async () => {
 		const rows: string[] = [];
 
 		for (const { id, name, expectedNodes } of BENCHMARKS) {
