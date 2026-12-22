@@ -99,7 +99,7 @@ describe("validateIndependenceNumber", () => {
 	});
 
 	describe("when independenceNumber is specified", () => {
-		it("should return valid when nodes have metadata", () => {
+		it("should compute the number rather than believe metadata", () => {
 			const graph = createGraph(
 				[
 					{ id: "a", data: { targetIndependenceNumber: 2 } },
@@ -109,7 +109,7 @@ describe("validateIndependenceNumber", () => {
 				{ independenceNumber: { kind: "independence_number", value: 2 } }
 			);
 			const result = validateIndependenceNumber(graph);
-			expect(result.valid).toBe(true);
+			expect(result.valid).toBe(false);
 		});
 
 		it("should compute independence number for empty graph", () => {

@@ -11,6 +11,8 @@ import type { PropertyValidationResult } from "./types";
  * Validate unit disk graph property.
  * Unit disk graphs are defined by geometric constraints (points within radius).
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateUnitDisk = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes, edges } = graph;
@@ -62,6 +64,20 @@ export const validateUnitDisk = (graph: TestGraph): PropertyValidationResult => 
 					message: `Edge distance ${distribution.toFixed(2)} exceeds unit radius ${unitRadius}`,
 				};
 			}
+		}
+
+		const adjacent = new Set(edges.flatMap(e => [`${e.source} ${e.target}`, `${e.target} ${e.source}`]));
+		const missing = nodes.some((u, at) => nodes.slice(at + 1).some(w =>
+			!adjacent.has(`${u.id} ${w.id}`) &&
+			Math.hypot((u.data?.x as number) - (w.data?.x as number), (u.data?.y as number) - (w.data?.y as number)) <= unitRadius));
+		if (missing) {
+			return {
+				property: "unitDisk",
+				expected: "unit_disk",
+				actual: "missing_edge",
+				valid: false,
+				message: `Two points within the unit radius ${unitRadius} are not joined`,
+			};
 		}
 
 		return {

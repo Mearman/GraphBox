@@ -10,6 +10,8 @@ import type { PropertyValidationResult } from "./types";
  * Cartesian product G □ H combines two graphs.
  * We check metadata rather than actual product structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateCartesianProduct = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -52,6 +54,8 @@ export const validateCartesianProduct = (graph: TestGraph): PropertyValidationRe
  * Tensor product G × H combines two graphs.
  * We check metadata rather than actual product structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateTensorProduct = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -94,6 +98,8 @@ export const validateTensorProduct = (graph: TestGraph): PropertyValidationResul
  * Strong product G ⊠ H combines two graphs.
  * We check metadata rather than actual product structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateStrongProduct = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -136,6 +142,8 @@ export const validateStrongProduct = (graph: TestGraph): PropertyValidationResul
  * Lexicographic product G ∘ H combines two graphs.
  * We check metadata rather than actual product structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateLexicographicProduct = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

@@ -10,6 +10,8 @@ import type { PropertyValidationResult } from "./types";
  * Cage graphs have minimal vertices for given (girth, degree).
  * These are extremely rare - we check metadata rather than actual structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateCage = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -53,6 +55,8 @@ export const validateCage = (graph: TestGraph): PropertyValidationResult => {
  * Moore graphs achieve maximum vertices for given (diameter, degree).
  * These are extremely rare - we check metadata rather than actual structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateMooreGraph = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -95,6 +99,8 @@ export const validateMooreGraph = (graph: TestGraph): PropertyValidationResult =
  * Ramanujan graphs are optimal expanders with spectral gap property.
  * We check metadata and spectral properties.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateRamanujan = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

@@ -100,6 +100,8 @@ const computeModularityScore = (
  * Validates scale-free graph property.
  * Scale-free graphs have power-law degree distribution P(k) ~ k^(-γ).
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateScaleFree = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -200,6 +202,8 @@ export const validateScaleFree = (graph: TestGraph): PropertyValidationResult =>
  * Validates small-world graph property.
  * Small-world graphs have high clustering coefficient + short average path length.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateSmallWorld = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -269,6 +273,8 @@ export const validateSmallWorld = (graph: TestGraph): PropertyValidationResult =
  * Validates modular graph property (community structure).
  * Modular graphs have high modularity score Q.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateModular = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

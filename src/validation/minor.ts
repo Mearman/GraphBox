@@ -10,6 +10,8 @@ import type { PropertyValidationResult } from "./types";
  * Minor-free graphs exclude specific graph minors (Kuratowski-Wagner theorem).
  * We check metadata rather than actual minor-free structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateMinorFree = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -52,6 +54,8 @@ export const validateMinorFree = (graph: TestGraph): PropertyValidationResult =>
  * Topological minor-free graphs exclude specific subdivisions.
  * We check metadata rather than actual structure.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateTopologicalMinorFree = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

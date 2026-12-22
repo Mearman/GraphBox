@@ -10,6 +10,8 @@ import type { PropertyValidationResult } from "./types";
  * Validate graph spectrum (full set of eigenvalues).
  * Uses spectral radius approximation for validation.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateSpectrum = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -62,6 +64,8 @@ export const validateSpectrum = (graph: TestGraph): PropertyValidationResult => 
  * Algebraic connectivity measures how well-connected the graph is.
  * Higher values indicate better connectivity.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateAlgebraicConnectivity = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -107,6 +111,8 @@ export const validateAlgebraicConnectivity = (graph: TestGraph): PropertyValidat
  * Spectral radius relates to graph expansion and mixing rate.
  * For adjacency matrix, it bounds the maximum degree.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateSpectralRadius = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;

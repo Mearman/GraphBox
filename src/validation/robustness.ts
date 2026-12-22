@@ -117,6 +117,8 @@ const computeIntegrityApproximation = (nodes: TestNode[], adjacency: Map<string,
  * Toughness measures minimum ratio of removed vertices to resulting components.
  * Higher values indicate more robust graphs.
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateToughness = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
@@ -162,6 +164,8 @@ export const validateToughness = (graph: TestGraph): PropertyValidationResult =>
  * Integrity measures resilience based on vertex removal.
  * Minimizes (removed vertices + largest remaining component).
  * @param graph
+ *
+ * Trusts generator metadata where it is present, or does not check the structure: a valid result is not proof that the graph has the property.
  */
 export const validateIntegrity = (graph: TestGraph): PropertyValidationResult => {
 	const { spec, nodes } = graph;
