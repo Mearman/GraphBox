@@ -65,7 +65,7 @@ export type AnalyzerGraphPredicate = (g: AnalyzerGraph) => boolean;
 /**
  * Create a predicate that checks if an axis equals a specific value.
  *
- * Only the axes that also back a named predicate in this module are verified against their class definitions. The analysers behind other axes may be heuristic, so a true result on those is not proof of the property. The same applies to {@link axisKindIs} and {@link hasGraphSpec}.
+ * Only the axes that also back a named graph-class predicate in this module are verified against their class definitions; `scaleFree`, `smallWorld` and `communityStructure` are heuristics. The analysers behind other axes may be heuristic too, so a true result on those is not proof of the property. The same applies to {@link axisKindIs} and {@link hasGraphSpec}.
  * Example: axisEquals("directionality", { kind: "undirected" })
  * @param key
  * @param expected
@@ -75,7 +75,7 @@ export const axisEquals = <K extends keyof InferredGraphSpec>(key: K, expected: 
 	const p: import("./types").ComputePolicy = { ...defaultComputePolicy, ...policy };
 	return (g) => {
 		const spec = computeGraphSpecFromGraph(g, p);
-		return compareAxisValues(spec[key], expected);
+		return sameValue(spec[key], expected);
 	};
 };
 
@@ -108,41 +108,22 @@ export const hasGraphSpec = (expected: Partial<InferredGraphSpec>, policy: Parti
 		const spec = computeGraphSpecFromGraph(g, p);
 
 		for (const k of Object.keys(expected) as Array<keyof InferredGraphSpec>) {
-			const got = spec[k];
-			const want = expected[k] as InferredGraphSpec[typeof k];
-			// Compare values - need to cast to satisfy generic constraint
-			if (!compareAxisValues(got as never as { kind: string }, want as never as { kind: string })) return false;
+			if (!sameValue(spec[k], expected[k])) return false;
 		}
 		return true;
 	};
 };
 
 /**
- * Compare two axis values for equality.
- * Handles kind-based comparison and field-level comparison.
- * @param a
- * @param b
+ * Structural equality of axis values: the same fields, each equal, at any depth.
+ * @param a - Computed value
+ * @param b - Expected value
  */
-const compareAxisValues = <T extends { kind: string }>(a: T, b: T): boolean => {
-	if (a.kind !== b.kind) return false;
-
-	// For discriminated unions with payloads, compare fields
-	if ("k" in a && "k" in b && a.k !== b.k) return false;
-	if ("n" in a && "n" in b && a.n !== b.n) return false;
-	if ("degree" in a && "degree" in b && a.degree !== b.degree) return false;
-	if ("dims" in a && "dims" in b && a.dims !== b.dims) return false;
-
-	// For arrays (degree_sequence), compare element-wise
-	if ("sequence" in a && "sequence" in b) {
-		const seqA = a as { kind: string; sequence: readonly number[] };
-		const seqB = b as { kind: string; sequence: readonly number[] };
-		if (seqA.sequence.length !== seqB.sequence.length) return false;
-		for (let index = 0; index < seqA.sequence.length; index++) {
-			if (seqA.sequence[index] !== seqB.sequence[index]) return false;
-		}
-	}
-
-	return true;
+const sameValue = (a: unknown, b: unknown): boolean => {
+	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return Object.is(a, b);
+	const fields = Object.entries(a);
+	const other = new Map<string, unknown>(Object.entries(b));
+	return fields.length === other.size && fields.every(([key, value]) => other.has(key) && sameValue(value, other.get(key)));
 };
 
 /**
