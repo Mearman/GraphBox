@@ -4,6 +4,7 @@
  * Compute graph completeness, partiteness, and density.
  */
 
+import { asSimpleGraph } from "./recognition";
 import type {
 	AnalyzerGraph
 } from "./types";
@@ -59,9 +60,8 @@ export const computePartiteness = (g: AnalyzerGraph): { kind: "unrestricted" } |
 };
 
 export const computeDensity = (g: AnalyzerGraph): { kind: "unconstrained" } | { kind: "sparse" } | { kind: "dense" } => {
-	// Undirected binary graphs only: density = m / (n*(n-1)/2), sparse if <= 0.1, dense if >= 0.9.
-	const isUndirectedBinary = g.edges.every(e => !e.directed && e.endpoints.length === 2);
-	if (!isUndirectedBinary) return { kind: "unconstrained" };
+	// Simple undirected graphs only: density = m / (n*(n-1)/2), sparse if <= 0.1, dense if >= 0.9.
+	if (!asSimpleGraph(g)) return { kind: "unconstrained" };
 	const n = g.vertices.length;
 	if (n <= 1) return { kind: "dense" };
 	const m = g.edges.length;
