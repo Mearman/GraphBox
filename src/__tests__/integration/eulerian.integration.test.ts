@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { isEulerian } from "../../analyzer";
+import { isEulerian, isGraphConnected } from "../../analyzer";
 import { generateGraph } from "../../generation/generator";
 import { type GraphSpec,makeGraphSpec } from "../../generation/spec";
 import { toAnalyzerGraph } from "./helpers";
@@ -50,8 +50,8 @@ describe("Eulerian Graph Class", () => {
 		});
 	});
 
-	describe("2-regular graphs are Eulerian", () => {
-		it("should classify 2-regular graphs as Eulerian", () => {
+	describe("2-regular graphs are Eulerian when connected", () => {
+		it("should classify a 2-regular graph as Eulerian exactly when it is one cycle", () => {
 			const spec: GraphSpec = {
 				...makeGraphSpec({
 					directionality: { kind: "undirected" },
@@ -61,11 +61,11 @@ describe("Eulerian Graph Class", () => {
 				specificRegular: { kind: "k_regular", k: 2 },
 			};
 
-			const testGraph = generateGraph(spec, { nodeCount: 8, seed: 42 });
-			const analyzerGraph = toAnalyzerGraph(testGraph);
-
-			// 2-regular graphs have all vertices with even degree
-			expect(isEulerian(analyzerGraph)).toBe(true);
+			// A 2-regular graph is a disjoint union of cycles, so several seeds give both outcomes
+			for (let seed = 1; seed <= 10; seed++) {
+				const analyzerGraph = toAnalyzerGraph(generateGraph(spec, { nodeCount: 8, seed }));
+				expect(isEulerian(analyzerGraph)).toBe(isGraphConnected(analyzerGraph));
+			}
 		});
 	});
 
