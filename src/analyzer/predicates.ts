@@ -64,6 +64,8 @@ export type AnalyzerGraphPredicate = (g: AnalyzerGraph) => boolean;
 
 /**
  * Create a predicate that checks if an axis equals a specific value.
+ *
+ * Only the axes that also back a named predicate in this module are verified against their class definitions. The analysers behind other axes may be heuristic, so a true result on those is not proof of the property. The same applies to {@link axisKindIs} and {@link hasGraphSpec}.
  * Example: axisEquals("directionality", { kind: "undirected" })
  * @param key
  * @param expected
@@ -267,13 +269,13 @@ export const isBipartite = (g: AnalyzerGraph): boolean => computePartiteness(g).
 export const isComplete = (g: AnalyzerGraph): boolean => computeCompleteness(g).kind === "complete";
 
 /**
- * Undirected binary graph with density <= 10%.
+ * Simple undirected graph with density <= 10%.
  * @param g - Graph to check
  */
 export const isSparse = (g: AnalyzerGraph): boolean => computeDensity(g).kind === "sparse";
 
 /**
- * Undirected binary graph with density >= 90%, or with at most one vertex.
+ * Simple undirected graph with density >= 90%, or with at most one vertex.
  * @param g - Graph to check
  */
 export const isDense = (g: AnalyzerGraph): boolean => computeDensity(g).kind === "dense";
@@ -372,11 +374,8 @@ export const isPermutation = (g: AnalyzerGraph): boolean => {
 export const isUnitDisk = (g: AnalyzerGraph): boolean => {
 	const p = { ...defaultComputePolicy };
 
-	// Only valid for undirected binary graphs with position data
-	const isUndirected = g.edges.every(e => !e.directed);
-	const isBinary = g.edges.every(e => e.endpoints.length === 2);
-
-	if (!isUndirected || !isBinary) return false;
+	// Only simple undirected graphs can be unit disk graphs
+	if (!asSimpleGraph(g)) return false;
 
 	return isUnitDiskGraph(g, p);
 };

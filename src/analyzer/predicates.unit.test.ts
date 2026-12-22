@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { computePerfect, computeSelfComplementary, computeVertexTransitive } from "./advanced-structures";
 import {
 	axisEquals,
 	axisKindIs,
@@ -742,5 +743,28 @@ describe("planarity and interval graphs beyond seven vertices", () => {
 
 	it("rejects a long cycle as an interval graph", () => {
 		expect(isInterval(graphOf(30, cycle(30)))).toBe(false);
+	});
+});
+
+describe("contracts beyond the exhaustive test", () => {
+	const circulant = (n: number, steps: readonly number[]): AnalyzerGraph =>
+		graphOf(n, steps.flatMap((step) => Array.from({ length: n }, (_, v): [number, number] => [v, (v + step) % n])));
+
+	it("rejects a fully subdivided K5", () => {
+		const pairs = Array.from({ length: 5 }, (_, u) => u).flatMap((u) => Array.from({ length: 4 - u }, (_, at): [number, number] => [u, u + at + 1]));
+		expect(isPlanar(graphOf(15, pairs.flatMap(([u, v], at): Array<[number, number]> => [[u, 5 + at], [5 + at, v]])))).toBe(false);
+	});
+
+	it("answers false, not a guess, above the exact search limit", () => {
+		const cycle = circulant(11, [1]);
+		const paley = circulant(13, [1, 3, 4]);
+		expect([isPerfect(cycle), isVertexTransitive(cycle), isSelfComplementary(paley)]).toEqual([false, false, false]);
+		expect([computePerfect(cycle), computeVertexTransitive(cycle), computeSelfComplementary(paley)]).toEqual(Array.from({ length: 3 }, () => ({ kind: "unconstrained" })));
+	});
+
+	it("does not call a graph that is not simple sparse, dense or unit disk", () => {
+		const looped = graphOf(3, [[0, 0], [1, 1], [2, 2]]);
+		const positioned = { ...looped, vertices: looped.vertices.map((v, x) => ({ ...v, attrs: { pos: { x, y: 0 } } })) };
+		expect([isDense(looped), isSparse(looped), isUnitDisk(positioned)]).toEqual([false, false, false]);
 	});
 });
