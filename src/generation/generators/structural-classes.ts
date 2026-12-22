@@ -332,7 +332,7 @@ export const generatePermutationEdges = (nodes: TestNode[], edges: TestEdge[], s
 /**
  * Generate comparability graph edges.
  * Comparability graphs = transitively orientable graphs (from partial orders).
- * Algorithm: Generate random DAG, create undirected graph from transitive reduction.
+ * Algorithm: Generate a random DAG, then join every comparable pair of its transitive closure, which is transitively orientable by construction.
  * @param nodes
  * @param edges
  * @param spec
@@ -351,17 +351,23 @@ export const generateComparabilityEdges = (nodes: TestNode[], edges: TestEdge[],
 		node.data.topologicalOrder = ordering[index];
 	}
 
-	// Create edges respecting topological order (only forward in ordering)
-	// This creates a DAG, which is transitively orientable
+	// Random arcs forwards in the ordering
 	const edgeProbability = 0.3;
+	const arcs = ordering.map((_, index) =>
+		ordering.map((_, index_) => index_).filter((index_) => index_ > index && rng.next() < edgeProbability),
+	);
 
-	for (let index = 0; index < ordering.length; index++) {
-		for (let index_ = index + 1; index_ < ordering.length; index_++) {
-			if (rng.next() < edgeProbability) {
-				const u = nodes[ordering[index]];
-				const v = nodes[ordering[index_]];
-				addEdge(edges, u.id, v.id, spec, rng);
-			}
+	// A DAG alone need not be transitive (a 5-cycle orients acyclically), so close it from the last position back
+	const above = ordering.map(() => new Set<number>());
+	for (let index = ordering.length - 1; index >= 0; index--) {
+		for (const next of arcs[index]) {
+			for (const further of [next, ...above[next]]) above[index].add(further);
+		}
+	}
+
+	for (const [index, reached] of above.entries()) {
+		for (const index_ of reached) {
+			addEdge(edges, nodes[ordering[index]].id, nodes[ordering[index_]].id, spec, rng);
 		}
 	}
 };

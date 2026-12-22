@@ -1,3 +1,4 @@
+import { isPlanarGraph } from "../../analyzer/recognition";
 import type { GraphSpec } from "../spec";
 import type { SeededRandom,TestEdge, TestNode } from "./types";
 
@@ -92,7 +93,7 @@ export const generateDiskEdges = (nodes: TestNode[], edges: TestEdge[], spec: Gr
 /**
  * Generate planar graph edges.
  * Planar graphs can be drawn in the plane without edge crossings.
- * Uses incremental construction starting from a cycle.
+ * Starts from a cycle and keeps each random chord only if the graph stays planar.
  * @param nodes
  * @param edges
  * @param spec
@@ -110,14 +111,20 @@ export const generatePlanarEdges = (nodes: TestNode[], edges: TestEdge[], spec: 
 	}
 
 	// Start with a cycle (planar for any n)
+	const adjacency = nodes.map(() => new Set<number>());
+	const connect = (u: number, v: number): void => {
+		adjacency[u].add(v);
+		adjacency[v].add(u);
+	};
 	for (let index = 0; index < nodes.length; index++) {
+		connect(index, (index + 1) % nodes.length);
 		addEdge(edges, nodes[index].id, nodes[(index + 1) % nodes.length].id, spec, rng);
 	}
 
 	// Maximum edges in planar graph: 3n - 6 (Euler's formula)
 	const maxEdges = 3 * nodes.length - 6;
 
-	// Add random chords while maintaining planarity (simplified check)
+	// Add random chords while maintaining planarity
 	let attempts = 0;
 	const maxAttempts = nodes.length * 2;
 
@@ -131,8 +138,13 @@ export const generatePlanarEdges = (nodes: TestNode[], edges: TestEdge[], spec: 
 		// Check if edge already exists
 		if (hasEdge(edges, nodes[index].id, nodes[index_].id)) continue;
 
-		// Add edge (planar graphs are quite permissive)
-		addEdge(edges, nodes[index].id, nodes[index_].id, spec, rng);
+		connect(index, index_);
+		if (isPlanarGraph(adjacency)) {
+			addEdge(edges, nodes[index].id, nodes[index_].id, spec, rng);
+		} else {
+			adjacency[index].delete(index_);
+			adjacency[index_].delete(index);
+		}
 	}
 };
 
