@@ -1,5 +1,6 @@
 import { GraphExpander } from "../../interfaces/graph-expander";
 import { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion";
+import { type FrontierOrderOptions, frontierSelector } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue";
 
 /**
@@ -79,6 +80,7 @@ interface FrontierState {
  * @see DegreePrioritisedExpansion - Base implementation using degree alone
  */
 export class EntropyGuidedExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -100,11 +102,13 @@ export class EntropyGuidedExpansion<T> {
 	 *
 	 * @param expander - Graph expander providing neighbour access
 	 * @param seeds - Array of seed node IDs (N ≥ 1)
+	 * @param options
 	 * @throws Error if no seeds provided
 	 */
 	constructor(
 		private readonly expander: GraphExpander<T>,
-		private readonly seeds: readonly string[]
+		private readonly seeds: readonly string[],
+		options: FrontierOrderOptions = {}
 	) {
 		if (seeds.length === 0) {
 			throw new Error("At least one seed node is required");
@@ -129,6 +133,8 @@ export class EntropyGuidedExpansion<T> {
 			// Seeds are discovered at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		this.selectFrontier = frontierSelector(this.frontiers, options.frontierOrder);
 
 		this.stats = {
 			nodesExpanded: 0,
@@ -231,7 +237,7 @@ export class EntropyGuidedExpansion<T> {
 			this.stats.iterations++;
 
 			// Select frontier with lowest entropy-weighted node at front
-			const activeIndex = this.selectLowestEntropyFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break; // Safety check (should not happen)
 
 			const activeState = this.frontiers[activeIndex];
@@ -318,40 +324,6 @@ export class EntropyGuidedExpansion<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the lowest entropy-weighted node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectLowestEntropyFrontier(): number {
-		let minPriority = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				// Peek at the front node's priority (min-heap)
-				const peekPriority = this.peekPriority(state.frontier);
-				if (peekPriority < minPriority) {
-					minPriority = peekPriority;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
-	}
-
-	/**
-	 * Peek at the priority of the front item without removing it.
-	 * @param queue
-	 * @internal
-	 */
-	private peekPriority(queue: PriorityQueue<string>): number {
-		// O(1) peek at the minimum priority in the min-heap
-		return queue.peekPriority();
 	}
 
 	/**

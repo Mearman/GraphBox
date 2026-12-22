@@ -1,4 +1,5 @@
 import { GraphExpander } from "../../../interfaces/graph-expander";
+import { type FrontierOrder, frontierSelector } from "../frontier-order";
 import { PriorityQueue } from "../priority-queue";
 import type { FrontierState } from "./frontier-state.js";
 import type { ExpansionStats,OverlapBasedExpansionResult, OverlapMetadata } from "./overlap-result.js";
@@ -11,6 +12,8 @@ import type { TerminationStrategy } from "./strategies/termination/termination-s
  * Configuration for OverlapBasedExpansion.
  */
 export interface OverlapBasedExpansionConfig {
+	/** How the next frontier is chosen (default `"in-turn"`). */
+	frontierOrder?: FrontierOrder;
 	/**
 	 * Strategy for detecting overlap between seed search regions.
 	 */
@@ -72,6 +75,7 @@ export interface OverlapBasedExpansionConfig {
  * @template T - Type of node data returned by expander
  */
 export class OverlapBasedExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -132,6 +136,8 @@ export class OverlapBasedExpansion<T> {
 			// Seeds are discovered at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		this.selectFrontier = frontierSelector(this.frontiers, this.config.frontierOrder);
 
 		this.stats = {
 			nodesExpanded: 0,
@@ -213,7 +219,7 @@ export class OverlapBasedExpansion<T> {
 			}
 
 			// Select frontier with lowest-degree node at front
-			const activeIndex = this.selectLowestDegreeFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break;
 
 			const activeState = this.frontiers[activeIndex];
@@ -415,38 +421,6 @@ export class OverlapBasedExpansion<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the frontier with the lowest-degree node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @private
-	 */
-	private selectLowestDegreeFrontier(): number {
-		let minDegree = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				const peekDegree = this.peekPriority(state.frontier);
-				if (peekDegree < minDegree) {
-					minDegree = peekDegree;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
-	}
-
-	/**
-	 * Peek at the priority of the front item without removing it.
-	 * @param queue
-	 * @private
-	 */
-	private peekPriority(queue: PriorityQueue<string>): number {
-		return queue.peekPriority();
 	}
 
 	/**

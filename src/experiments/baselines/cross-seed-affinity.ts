@@ -1,3 +1,4 @@
+import { takeTurns } from "../../algorithms/traversal/frontier-order";
 import type { GraphExpander } from "../../interfaces/graph-expander";
 
 /**
@@ -88,6 +89,7 @@ interface FrontierState {
  * @template T - Type of node data returned by expander
  */
 export class CrossSeedAffinityExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -100,11 +102,14 @@ export class CrossSeedAffinityExpansion<T> {
 	 *
 	 * @param expander - Graph expander providing neighbour access
 	 * @param seeds - Array of seed node IDs (N >= 1)
+	 * @param options
+	 * @param options.frontierOrder
 	 * @throws Error if no seeds provided
 	 */
 	constructor(
 		private readonly expander: GraphExpander<T>,
-		private readonly seeds: readonly string[]
+		private readonly seeds: readonly string[],
+		options: { frontierOrder?: "in-turn" | "sequential" } = {}
 	) {
 		if (seeds.length === 0) {
 			throw new Error("At least one seed node is required");
@@ -123,6 +128,11 @@ export class CrossSeedAffinityExpansion<T> {
 			// Record seed discovery at iteration 0
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
+
+		const hasNodes = (index: number): boolean => this.frontiers[index].frontier.length > 0;
+		this.selectFrontier = options.frontierOrder === "sequential"
+			? () => this.frontiers.findIndex((_, index) => hasNodes(index))
+			: takeTurns(() => this.frontiers.length, hasNodes);
 
 		this.stats = {
 			nodesExpanded: 0,
@@ -148,8 +158,8 @@ export class CrossSeedAffinityExpansion<T> {
 		while (this.hasNonEmptyFrontier()) {
 			this.stats.iterations++;
 
-			// Select next frontier with items (round-robin)
-			const activeIndex = this.selectNextFrontier();
+			// Select the next frontier
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break;
 
 			const activeState = this.frontiers[activeIndex];
@@ -269,20 +279,6 @@ export class CrossSeedAffinityExpansion<T> {
 	 */
 	private hasNonEmptyFrontier(): boolean {
 		return this.frontiers.some((state) => state.frontier.length > 0);
-	}
-
-	/**
-	 * Select the next frontier with items (round-robin).
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectNextFrontier(): number {
-		for (let index = 0; index < this.frontiers.length; index++) {
-			if (this.frontiers[index].frontier.length > 0) {
-				return index;
-			}
-		}
-		return -1;
 	}
 
 	/**

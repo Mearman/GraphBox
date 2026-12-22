@@ -1,11 +1,14 @@
 import { GraphExpander } from "../../interfaces/graph-expander";
 import type { DegreePrioritisedExpansionResult, ExpansionStats } from "./degree-prioritised-expansion";
+import { type FrontierOrder, frontierSelector } from "./frontier-order";
 import { PriorityQueue } from "./priority-queue";
 
 /**
  * Configuration options for path-preserving expansion.
  */
 export interface PathPreservingExpansionConfig {
+	/** How the next frontier is chosen (default `"in-turn"`). */
+	frontierOrder?: FrontierOrder;
 	/**
 	 * Target number of paths to discover per pair of seeds.
 	 * When reached, the algorithm may terminate early.
@@ -92,6 +95,7 @@ interface FrontierState {
  * @see BidirectionalBFS - Parameterised version for N=2 with resource constraints
  */
 export class PathPreservingExpansion<T> {
+	private readonly selectFrontier: () => number;
 	private readonly frontiers: FrontierState[] = [];
 	private readonly paths: Array<{ fromSeed: number; toSeed: number; nodes: string[] }> = [];
 	private readonly sampledEdges = new Set<string>();
@@ -145,6 +149,8 @@ export class PathPreservingExpansion<T> {
 			this.nodeDiscoveryIteration.set(seed, 0);
 		}
 
+		this.selectFrontier = frontierSelector(this.frontiers, this.config.frontierOrder);
+
 		this.stats = {
 			nodesExpanded: 0,
 			edgesTraversed: 0,
@@ -168,7 +174,7 @@ export class PathPreservingExpansion<T> {
 			this.stats.iterations++;
 
 			// Select frontier with lowest-PPME-priority node at front
-			const activeIndex = this.selectLowestPriorityFrontier();
+			const activeIndex = this.selectFrontier();
 			if (activeIndex === -1) break; // Safety check (should not happen)
 
 			const activeState = this.frontiers[activeIndex];
@@ -383,40 +389,6 @@ export class PathPreservingExpansion<T> {
 	private getSeedPairKey(indexA: number, indexB: number): string {
 		const [a, b] = indexA < indexB ? [indexA, indexB] : [indexB, indexA];
 		return `${a}-${b}`;
-	}
-
-	/**
-	 * Select the frontier with the lowest-PPME-priority node at its front.
-	 * Returns -1 if all frontiers are empty.
-	 * @internal
-	 */
-	private selectLowestPriorityFrontier(): number {
-		let minPriority = Infinity;
-		let minIndex = -1;
-
-		for (let index = 0; index < this.frontiers.length; index++) {
-			const state = this.frontiers[index];
-			if (state.frontier.length > 0) {
-				// Peek at the front node's PPME priority
-				const peekPriority = this.peekPriority(state.frontier);
-				if (peekPriority < minPriority) {
-					minPriority = peekPriority;
-					minIndex = index;
-				}
-			}
-		}
-
-		return minIndex;
-	}
-
-	/**
-	 * Peek at the priority of the front item without removing it.
-	 * @param queue
-	 * @internal
-	 */
-	private peekPriority(queue: PriorityQueue<string>): number {
-		// O(1) peek at the minimum priority in the min-heap
-		return queue.peekPriority();
 	}
 
 	/**
