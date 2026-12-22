@@ -1,3 +1,20 @@
+## [1.5.0](https://github.com/Mearman/GraphBox/compare/v1.4.8...v1.5.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **traversal:** the expansion classes can visit different nodes and find different paths.
+The previous rule is available as frontierOrder "global-minimum"
+("global-maximum" for SaliencePrioritisedExpansion,
+"sequential" for the cross-seed affinity and degree surprise baselines).
+
+### Features
+
+* **traversal:** take the seed frontiers in turn ([7b97a01](https://github.com/Mearman/GraphBox/commit/7b97a0195d0864be41a9bd5928bfa8402504541c))
+
+### Tests
+
+* **traversal:** read expansion order from the edges added ([51fcf8f](https://github.com/Mearman/GraphBox/commit/51fcf8f6292b8c74c21140ebc954de27539402a0))
+
 ## [1.4.8](https://github.com/Mearman/GraphBox/compare/v1.4.7...v1.4.8) (2026-12-21)
 
 ### Bug Fixes
