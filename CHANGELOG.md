@@ -1,3 +1,9 @@
+## [1.5.5](https://github.com/Mearman/GraphBox/compare/v1.5.4...v1.5.5) (2026-12-23)
+
+### Tests
+
+* give downloading tests the loader's whole retry budget ([73d0f93](https://github.com/Mearman/GraphBox/commit/73d0f93b5cdf03a182d61c01efc9d6dcdd931f2a))
+
 ## [1.5.4](https://github.com/Mearman/GraphBox/compare/v1.5.3...v1.5.4) (2026-12-22)
 
 ### Bug Fixes
