@@ -1,3 +1,9 @@
+## [1.5.6](https://github.com/Mearman/GraphBox/compare/v1.5.5...v1.5.6) (2026-12-24)
+
+### Bug Fixes
+
+* align path-preserving, delayed-termination and density-normalised methods ([c4c1cb8](https://github.com/Mearman/GraphBox/commit/c4c1cb8647791f8f43f150e26634936387197f73)), closes [#38](https://github.com/Mearman/GraphBox/issues/38)
+
 ## [1.5.5](https://github.com/Mearman/GraphBox/compare/v1.5.4...v1.5.5) (2026-12-23)
 
 ### Tests
