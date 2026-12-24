@@ -321,3 +321,20 @@ describe("IntelligentDelayedTermination", () => {
 		});
 	});
 });
+
+describe("IntelligentDelayedTermination phase 2 priority", () => {
+	it("should weigh the logarithm of the degree, not the raw degree", () => {
+		const expander: GraphExpander<unknown> = {
+			getNeighbors: async () => [],
+			getDegree: () => 7,
+			calculatePriority: () => 7,
+			getNode: async (nodeId) => ({ id: nodeId }),
+			addEdge: () => {},
+		};
+		const expansion = new IntelligentDelayedTermination(expander, ["A", "B"]);
+		expansion["saliencePhaseActive"] = true;
+		expansion["estimatedMI"].set("C", 0.25);
+
+		expect(expansion["calculateNodePriority"]("C")).toBeCloseTo(Math.log(8) * 0.75, 10);
+	});
+});

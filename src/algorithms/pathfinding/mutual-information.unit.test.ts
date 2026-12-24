@@ -419,3 +419,23 @@ describe("computeEdgeMI", () => {
 		});
 	});
 });
+
+describe("density-normalised MI", () => {
+	it("should be Jaccard divided by graph density, unclipped", () => {
+		const graph = new Graph<TestNode, TestEdge>(false);
+		for (const id of ["A", "B", "C", "D", "E"]) graph.addNode(createNode(id));
+		graph.addEdge(createEdge("AB", "A", "B"));
+		graph.addEdge(createEdge("AC", "A", "C"));
+		graph.addEdge(createEdge("BC", "B", "C"));
+		graph.addEdge(createEdge("DE", "D", "E"));
+
+		const epsilon = 1e-10;
+		const density = 4 / 10;
+		const jaccard = 1 / 3 + epsilon;
+		const cache = precomputeMutualInformation(graph, { useDensityNormalization: true });
+
+		// A and B share one neighbour out of three, then J / rho; DE shows the value may exceed 1.
+		expect(cache.get("AB")).toBeCloseTo(jaccard / density, 8);
+		expect(precomputeMutualInformation(graph, { useDensityNormalization: true, graphDensity: 0.1 }).get("AB")).toBeGreaterThan(1);
+	});
+});
