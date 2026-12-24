@@ -39,14 +39,14 @@ interface FrontierState {
  * Path-Preserving Multi-Frontier Expansion (PPME)
  *
  * **Thesis Alignment**: This is an advanced variant of degree-prioritised expansion
- * from Chapter 4 that explicitly penalizes nodes appearing in multiple frontiers to
- * preserve path diversity. It uses a modified priority function:
+ * from Chapter 4 that favours nodes next to other frontiers, so that paths
+ * between seeds complete sooner. It uses a modified priority function:
  *
  * π_PPME(v) = deg(v) / (1 + path_potential(v))
  *
  * where path_potential(v) counts how many of v's neighbours have been visited by
- * OTHER frontiers. This deferring strategy avoids converging on the same high-
- * connectivity nodes and produces more structurally diverse paths.
+ * OTHER frontiers. A node with a higher path potential has a lower priority value and
+ * is expanded sooner.
  *
  * **Design Motivation**:
  * In degree-prioritised expansion, multiple frontiers may converge on the same
@@ -132,7 +132,8 @@ export class PathPreservingExpansion<T> {
 		// Initialize N frontiers, one per seed
 		for (const [index, seed] of seeds.entries()) {
 			const frontier = new PriorityQueue<string>();
-			const priority = this.calculatePPMEPriority(seed, index);
+			// A frontier holds only its seed here, so the priority value cannot affect the order.
+			const priority = expander.getDegree(seed);
 			frontier.push(seed, priority);
 
 			this.frontiers.push({
@@ -219,7 +220,7 @@ export class PathPreservingExpansion<T> {
 				}
 
 				// Add to frontier with PPME priority
-				const priority = this.calculatePPMEPriority(targetId, activeIndex);
+				const priority = await this.calculatePPMEPriority(targetId, activeIndex);
 				activeState.frontier.push(targetId, priority);
 
 				// Handle intersection if found
@@ -267,85 +268,30 @@ export class PathPreservingExpansion<T> {
 	}
 
 	/**
-	 * Calculate PPME priority for a node.
-	 *
-	 * π_PPME(v) = deg(v) / (1 + path_potential(v))
-	 *
-	 * where path_potential(v) is the count of v's neighbours that have been
-	 * visited by OTHER frontiers (not the current one).
+	 * Calculate PPME priority for a node: π_PPME(v) = deg(v) / (1 + path_potential(v)). Lower is expanded sooner (min-heap).
 	 *
 	 * @param nodeId - Node to calculate priority for
-	 * @param currentFrontierIndex - Index of the frontier considering this node
+	 * @param currentFrontierIndex - Index of the frontier the node is being pushed onto
 	 * @internal
 	 */
-	private calculatePPMEPriority(nodeId: string, currentFrontierIndex: number): number {
-		const degree = this.expander.getDegree(nodeId);
-		const pathPotential = this.computePathPotential(nodeId, currentFrontierIndex);
-
-		// Lower priority = higher preference (min-heap)
-		// Nodes with high path potential get penalized (higher effective priority)
-		return degree / (1 + pathPotential);
+	private async calculatePPMEPriority(nodeId: string, currentFrontierIndex: number): Promise<number> {
+		const pathPotential = await this.computePathPotential(nodeId, currentFrontierIndex);
+		return this.expander.getDegree(nodeId) / (1 + pathPotential);
 	}
 
 	/**
-	 * Compute path potential for a node: count of neighbours visited by OTHER frontiers.
+	 * Count the distinct neighbours of a node that any frontier other than the given one has visited.
 	 *
 	 * @param nodeId - Node to compute potential for
-	 * @param currentFrontierIndex - Index of the frontier considering this node
+	 * @param currentFrontierIndex - Index of the frontier whose own visited set is ignored
 	 * @internal
 	 */
-	private computePathPotential(nodeId: string, currentFrontierIndex: number): number {
-		let potential = 0;
-
-		// Get neighbours synchronously (assumes expander caches degree info)
-		// For full accuracy, would need async access to neighbours, but this
-		// approximates using visited sets as a proxy
-		for (const [visitedNode, ownerIndex] of this.nodeToFrontierIndex.entries()) {
-			if (ownerIndex !== currentFrontierIndex) {
-				// Check if visitedNode is a neighbour of nodeId
-				// This requires checking if the edge exists in either direction
-				// For simplicity, we count how many OTHER frontiers have visited this node's region
-				// by checking proximity in the visited sets
-				const distance = this.estimateDistance(nodeId, visitedNode);
-				if (distance === 1) {
-					potential++;
-				}
-			}
-		}
-
-		return potential;
-	}
-
-	/**
-	 * Estimate graph distance between two nodes (simplified for path potential).
-	 * Returns 1 if nodes are likely neighbours, 0 otherwise.
-	 *
-	 * @param nodeA
-	 * @param nodeB
-	 * @internal
-	 */
-	private estimateDistance(nodeA: string, nodeB: string): number {
-		// Simplified implementation: check if either node is in the other's frontier
-		// A more accurate implementation would query the expander's edge data
-		// For now, we use a heuristic based on frontier membership
-
-		// If nodes are in different frontiers and relatively close in expansion order,
-		// they're likely connected
-		const indexA = this.nodeToFrontierIndex.get(nodeA);
-		const indexB = this.nodeToFrontierIndex.get(nodeB);
-
-		if (indexA === undefined || indexB === undefined) return 0;
-		if (indexA === indexB) return 0; // Same frontier, not counted
-
-		// Check if either node appears in the other's visited set
-		const stateA = this.frontiers[indexA];
-		const stateB = this.frontiers[indexB];
-
-		if (stateA.visited.has(nodeB) || stateB.visited.has(nodeA)) {
-			return 1; // Direct or near connection
-		}
-
-		return 0;
+	private async computePathPotential(nodeId: string, currentFrontierIndex: number): Promise<number> {
+		const neighbors = await this.expander.getNeighbors(nodeId);
+		const distinct = new Set(neighbors.map(({ targetId }) => targetId));
+		return [...distinct].filter((neighbor) =>
+			this.frontiers.some((state) => state.index !== currentFrontierIndex && state.visited.has(neighbor))
+		).length;
 	}
 
 	/**

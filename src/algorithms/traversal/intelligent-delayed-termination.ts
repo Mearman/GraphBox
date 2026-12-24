@@ -44,7 +44,7 @@ export interface IntelligentDelayedTerminationConfig {
  *    - Transition occurs when any two frontiers achieve sufficient overlap
  *
  * 3. **Phase 2 (Post-overlap, Delayed)**: MI-guided degree prioritisation
- *    - π(v) = deg(v) × (1 - estimated_MI(v)) [ascending]
+ *    - π(v) = log(deg(v) + 1) × (1 - estimated_MI(v)) [ascending]
  *    - Continue for exactly `delayIterations` additional iterations
  *    - Terminate when post-overlap iteration count reaches limit
  *
@@ -329,7 +329,7 @@ export class IntelligentDelayedTermination<T> {
 	 * Calculate priority for a node based on current phase.
 	 *
 	 * Phase 1: π(v) = deg(v)
-	 * Phase 2: π(v) = deg(v) × (1 - estimated_MI(v))
+	 * Phase 2: π(v) = log(deg(v) + 1) × (1 - estimated_MI(v))
 	 *
 	 * Lower priority = higher importance (expanded first in min-heap).
 	 *
@@ -338,19 +338,17 @@ export class IntelligentDelayedTermination<T> {
 	 * @internal
 	 */
 	private calculateNodePriority(nodeId: string): number {
-		const degree = this.expander.calculatePriority(nodeId);
-
 		if (!this.saliencePhaseActive) {
 			// Phase 1: Pure degree prioritisation
-			return degree;
+			return this.expander.calculatePriority(nodeId);
 		}
 
-		// Phase 2: Degree × (1 - estimated_MI)
+		// Phase 2: log(degree + 1) × (1 - estimated_MI)
 		const mi = this.estimatedMI.get(nodeId) ?? 0;
 		// mi ∈ [0, 1], so (1 - mi) ∈ [0, 1]
 		// High MI (mi → 1) → low priority value → expanded first
-		// Low MI (mi → 0) → priority ≈ degree → expanded later
-		return degree * (1 - mi);
+		// Low MI (mi → 0) → priority ≈ log(degree + 1) → expanded later
+		return Math.log(this.expander.getDegree(nodeId) + 1) * (1 - mi);
 	}
 
 	/**

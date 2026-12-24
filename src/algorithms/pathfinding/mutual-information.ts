@@ -398,35 +398,13 @@ const computeAdamicAdar = (
 };
 
 /**
- * Normalize Jaccard similarity by expected overlap given graph density.
+ * Density-normalised Jaccard: J / rho, deliberately not clipped to [0, 1].
+ * Clipping would tie every edge whose similarity exceeds the graph density, which on a sparse graph is almost all of them.
  *
- * In dense graphs, high Jaccard is expected by random chance.
- * This function adjusts for that: normalized = (observed - expected) / (1 - expected)
- *
- * @param jaccard - Observed Jaccard similarity
- * @param density - Graph density (edges / max_possible_edges)
- * @param epsilon - Small constant
- * @returns Density-normalized Jaccard in range [0, 1]
- * @internal
+ * @param jaccard - Neighbourhood Jaccard similarity of the edge's endpoints
+ * @param density - Graph density rho, greater than 0 whenever there is an edge to score
  */
-const computeDensityNormalizedJaccard = (
-	jaccard: number,
-	density: number,
-	epsilon: number,
-): number => {
-	// Expected Jaccard under random graph model ≈ density²
-	// (probability two nodes share a random neighbor)
-	const expected = density * density;
-
-	if (expected >= 1 - epsilon) {
-		// Graph is nearly complete; normalization undefined
-		return epsilon;
-	}
-
-	// Normalize: how much better than random?
-	const normalized = (jaccard - expected) / (1 - expected);
-	return Math.max(epsilon, Math.min(1, normalized + epsilon));
-};
+const computeDensityNormalizedJaccard = (jaccard: number, density: number): number => jaccard / density;
 
 /**
  * Compute local clustering coefficient for a node.
@@ -886,7 +864,7 @@ export const precomputeMutualInformation = <N extends Node, E extends Edge>(
 		// Option B: Density-normalized Jaccard
 		if (useDensityNormalization && graphDensity !== undefined) {
 			const jaccard = computeStructuralMI(n1, n2, epsilon);
-			return computeDensityNormalizedJaccard(jaccard, graphDensity, epsilon);
+			return computeDensityNormalizedJaccard(jaccard, graphDensity);
 		}
 
 		// Default: Standard Jaccard

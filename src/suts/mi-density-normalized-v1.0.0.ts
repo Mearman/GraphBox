@@ -1,11 +1,9 @@
 /**
  * MI Ranking with Density Normalization SUT (Worker-Compatible)
  *
- * Normalizes Jaccard similarity by expected overlap given graph density.
- * Adjusts for the fact that dense graphs naturally have higher overlap.
+ * Divides Jaccard similarity by graph density, since dense graphs naturally have higher overlap.
  *
- * normalized = (observed - expected) / (1 - expected)
- * where expected ≈ density²
+ * normalized = J / rho, not clipped
  */
 
 import type { SUT, SutRegistration } from "ppef/types/sut";
